@@ -49,6 +49,7 @@ if (isNull _disp) exitWith {
 
 private _ctrlBackdrop = _disp displayCtrl 1010;
 private _ctrlTitle = _disp displayCtrl 1000;
+private _ctrlSummaryGroup = _disp displayCtrl 1002;
 private _ctrlSummary = _disp displayCtrl 1001;
 private _ctrlList = _disp displayCtrl 1500;
 private _ctrlOk = _disp displayCtrl 1600;
@@ -71,7 +72,13 @@ if (_activeMode) then {
     ];
     _ctrlTitle ctrlSetText format ["Trials — Active Run: %1", _trialName];
     _ctrlSummary ctrlSetStructuredText parseText _body;
-    _ctrlSummary ctrlShow true;
+    private _groupPos = ctrlPosition _ctrlSummaryGroup;
+    private _summaryW = (_groupPos select 2) max 0.05;
+    private _summaryH = ((ctrlTextHeight _ctrlSummary) + 0.02) max (_groupPos select 3);
+    _ctrlSummary ctrlSetPosition [0, 0, _summaryW, _summaryH];
+    _ctrlSummary ctrlCommit 0;
+    _ctrlSummaryGroup ctrlSetScrollValues [1, 0, 0];
+    _ctrlSummaryGroup ctrlShow true;
     _ctrlList ctrlShow false;
     _ctrlList ctrlEnable false;
     _ctrlOk ctrlShow false;
@@ -81,7 +88,7 @@ if (_activeMode) then {
 } else {
     _ctrlTitle ctrlSetText "Trials";
     _ctrlSummary ctrlSetStructuredText parseText "";
-    _ctrlSummary ctrlShow false;
+    _ctrlSummaryGroup ctrlShow false;
     _ctrlList ctrlShow true;
     _ctrlList ctrlEnable true;
     _ctrlOk ctrlShow true;
@@ -89,10 +96,12 @@ if (_activeMode) then {
     _ctrlStop ctrlShow false;
     _ctrlStop ctrlEnable false;
     lbClear _ctrlList;
+    private _eligibleSorted = [+_eligible, [], { toLower (_x select 1) }, "ASCEND"] call BIS_fnc_sortBy;
     {
         private _trialId = _x select 0;
         private _trialName = _x select 1;
         private _idx = _ctrlList lbAdd _trialName;
         _ctrlList lbSetData [_idx, _trialId];
-    } forEach _eligible;
+        _ctrlList lbSetTooltip [_idx, _trialName];
+    } forEach _eligibleSorted;
 };

@@ -138,6 +138,7 @@ class CfgFunctions
             class numberFromEden {};
             class resolveClientHudRun {};
             class findPublicTrialRowById {};
+            class vehicleMotionUiKind {};
         };
 
         class UXDialogs
@@ -210,6 +211,8 @@ class RscText;
 class RscButton;
 class RscListbox;
 class RscStructuredText;
+class RscPicture;
+class RscControlsGroup;
 
 class RscDisplayGLT_Trials_Selector
 {
@@ -220,13 +223,21 @@ class RscDisplayGLT_Trials_Selector
 
     class controls
     {
+        class TabletFrame: RscPicture
+        {
+            idc = 1011;
+            text = "\z\GLT\mod_art\tablet_bezel_ca.paa";
+            x = 0.24 - (100 * pixelW); y = 0.195;
+            w = 0.52 + (200 * pixelW); h = 0.47;
+        };
+
         class ActiveBackdrop: RscText
         {
             idc = 1010;
             text = "";
             // Title + list / summary only — buttons sit below so hover reads against the world
-            x = 0.26; y = 0.22;
-            w = 0.48; h = 0.405;
+            x = 0.26 - (100 * pixelW); y = 0.22;
+            w = 0.48 + (200 * pixelW); h = 0.405;
             colorBackground[] = {0, 0, 0, 0.78};
             show = 1;
         };
@@ -235,28 +246,39 @@ class RscDisplayGLT_Trials_Selector
         {
             idc = 1000;
             text = "";
-            x = 0.3; y = 0.25;
-            w = 0.4; h = 0.04;
+            x = 0.3 - (100 * pixelW); y = 0.25;
+            w = 0.4 + (200 * pixelW); h = 0.04;
             colorText[] = {0.96, 0.96, 0.96, 1};
             colorBackground[] = {0, 0, 0, 0};
             shadow = 1;
         };
 
-        class ActiveSummary: RscStructuredText
+        class ActiveSummaryGroup: RscControlsGroup
         {
-            idc = 1001;
-            text = "";
-            x = 0.3; y = 0.30;
-            w = 0.4; h = 0.3;
+            idc = 1002;
+            x = 0.3 - (100 * pixelW); y = 0.30;
+            w = 0.4 + (200 * pixelW); h = 0.3;
             show = 0;
-            colorBackground[] = {0, 0, 0, 0};
+            class controls
+            {
+                class ActiveSummary: RscStructuredText
+                {
+                    idc = 1001;
+                    text = "";
+                    x = 0;
+                    y = 0;
+                    w = 0.4 + (200 * pixelW);
+                    h = 0.3;
+                    colorBackground[] = {0, 0, 0, 0};
+                };
+            };
         };
 
         class TrialList: RscListbox
         {
             idc = 1500;
-            x = 0.3; y = 0.30;
-            w = 0.4; h = 0.3;
+            x = 0.3 - (100 * pixelW); y = 0.30;
+            w = 0.4 + (200 * pixelW); h = 0.3;
             // Light list surface (inventory-style) over darker ListPanel + dim backdrop
             colorBackground[] = {0.2, 0.2, 0.2, 1};
             color[] = {0.95, 0.95, 0.95, 1};
@@ -282,7 +304,7 @@ class RscDisplayGLT_Trials_Selector
         {
             idc = 1600;
             text = "OK";
-            x = 0.3; y = 0.665;
+            x = 0.3 - (100 * pixelW); y = 0.665;
             w = 0.18; h = 0.04;
             action = "['OK'] call GLT_Trials_fnc_trialDialogButton;";
         };
@@ -291,7 +313,7 @@ class RscDisplayGLT_Trials_Selector
         {
             idc = 1602;
             text = "Stop trial";
-            x = 0.3; y = 0.665;
+            x = 0.3 - (100 * pixelW); y = 0.665;
             w = 0.18; h = 0.04;
             show = 0;
             action = "['STOP'] call GLT_Trials_fnc_trialDialogButton;";
@@ -301,7 +323,7 @@ class RscDisplayGLT_Trials_Selector
         {
             idc = 1601;
             text = "Close";
-            x = 0.52; y = 0.665;
+            x = 0.52 + (100 * pixelW); y = 0.665;
             w = 0.18; h = 0.04;
             action = "['CANCEL'] call GLT_Trials_fnc_trialDialogButton;";
             show = 1;
@@ -322,8 +344,8 @@ class RscDisplayGLT_Trials_Terminal
         {
             idc = 1200;
             text = "";
-            x = 0.22; y = 0.18;
-            w = 0.56; h = 0.62;
+            x = 0.22 - (100 * pixelW); y = 0.18;
+            w = 0.56 + (200 * pixelW); h = 0.62;
             colorBackground[] = {0, 0, 0, 0.75};
         };
 
@@ -331,15 +353,15 @@ class RscDisplayGLT_Trials_Terminal
         {
             idc = 1100;
             text = "Time Trials Terminal";
-            x = 0.24; y = 0.20;
-            w = 0.52; h = 0.04;
+            x = 0.24 - (100 * pixelW); y = 0.20;
+            w = 0.52 + (200 * pixelW); h = 0.04;
         };
 
         class LiveButton: RscButton
         {
             idc = 1602;
             text = "Live Trials";
-            x = 0.24; y = 0.25;
+            x = 0.24 - (100 * pixelW); y = 0.25;
             w = 0.16; h = 0.04;
             action = "['LIVE'] call GLT_Trials_fnc_terminalDialogButton;";
         };
@@ -348,7 +370,7 @@ class RscDisplayGLT_Trials_Terminal
         {
             idc = 1603;
             text = "Leaderboard";
-            x = 0.41; y = 0.25;
+            x = 0.41 - (100 * pixelW); y = 0.25;
             w = 0.16; h = 0.04;
             action = "['LEADERBOARD'] call GLT_Trials_fnc_terminalDialogButton;";
         };
@@ -357,17 +379,45 @@ class RscDisplayGLT_Trials_Terminal
         {
             idc = 1604;
             text = "Close";
-            x = 0.60; y = 0.25;
-            w = 0.16; h = 0.04;
+            x = 0.72 + (100 * pixelW); y = 0.25;
+            w = 0.06; h = 0.04;
             action = "['CLOSE'] call GLT_Trials_fnc_terminalDialogButton;";
+        };
+
+        class PrevPageButton: RscButton
+        {
+            idc = 1605;
+            text = "Prev";
+            x = 0.58 + (100 * pixelW); y = 0.25;
+            w = 0.06; h = 0.04;
+            action = "['PREV'] call GLT_Trials_fnc_terminalDialogButton;";
+        };
+
+        class NextPageButton: RscButton
+        {
+            idc = 1606;
+            text = "Next";
+            x = 0.65 + (100 * pixelW); y = 0.25;
+            w = 0.06; h = 0.04;
+            action = "['NEXT'] call GLT_Trials_fnc_terminalDialogButton;";
+        };
+
+        class PageInfo: RscText
+        {
+            idc = 1102;
+            text = "Page 1 / 1";
+            x = 0.58 + (100 * pixelW); y = 0.295;
+            w = 0.16; h = 0.04;
+            colorText[] = {0.85, 0.85, 0.85, 1};
+            colorBackground[] = {0, 0, 0, 0};
         };
 
         class Body: RscStructuredText
         {
             idc = 1101;
             text = "";
-            x = 0.24; y = 0.31;
-            w = 0.52; h = 0.47;
+            x = 0.24 - (100 * pixelW); y = 0.31;
+            w = 0.52 + (200 * pixelW); h = 0.47;
         };
     };
 };

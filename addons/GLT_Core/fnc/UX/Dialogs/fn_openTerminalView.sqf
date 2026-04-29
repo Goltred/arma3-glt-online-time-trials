@@ -19,6 +19,7 @@ GLT_Trials_terminalViewToken = GLT_Trials_terminalViewToken + 1;
 private _token = GLT_Trials_terminalViewToken;
 
 missionNamespace setVariable ["GLT_Trials_terminalMode", _modeUpper];
+missionNamespace setVariable ["GLT_Trials_terminalListPage", 0];
 missionNamespace setVariable ["GLT_Trials_terminalObject", _terminal];
 GLT_Trials_terminalViewActive = true;
 hintSilent "";
@@ -45,9 +46,16 @@ if (isNull _disp) exitWith { GLT_Trials_terminalViewActive = false; false };
         private _content = [_modeLocal] call GLT_Trials_fnc_updateTerminalScreens;
         private _title = _content select 0;
         private _body = _content select 1;
+        private _page = _content select 2;
+        private _totalPages = _content select 3;
 
         (_dispLocal displayCtrl 1100) ctrlSetText _title;
         (_dispLocal displayCtrl 1101) ctrlSetStructuredText parseText _body;
+        (_dispLocal displayCtrl 1102) ctrlSetText format ["Page %1 / %2", _page + 1, _totalPages];
+        private _btnPrev = _dispLocal displayCtrl 1605;
+        private _btnNext = _dispLocal displayCtrl 1606;
+        _btnPrev ctrlEnable (_page > 0);
+        _btnNext ctrlEnable (_page < (_totalPages - 1));
         uiSleep 0.2;
     };
 

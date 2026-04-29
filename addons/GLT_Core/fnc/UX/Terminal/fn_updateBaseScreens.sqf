@@ -237,6 +237,19 @@ if ((count _myRun) isEqualTo 0) then {
     if ((_segType isEqualTo "HOVER_POINT") || { _segType isEqualTo "LAND_POINT" }) then {
         private _centerHL = _myRun param [8, [0, 0, 0]];
         private _radHL = _myRun param [23, -1];
+        private _trialVehNetId = _myRun param [22, ""];
+        private _trialVeh = objNull;
+        if (_trialVehNetId != "") then {
+            _trialVeh = objectFromNetId _trialVehNetId;
+        };
+        if (isNull _trialVeh) then {
+            private _vehFallback = vehicle player;
+            if (_vehFallback != player) then {
+                _trialVeh = _vehFallback;
+            };
+        };
+        private _motionUiKind = [_trialVeh] call GLT_Trials_fnc_vehicleMotionUiKind;
+        private _isAirUi = _motionUiKind isEqualTo "AIR";
         if ((count _centerHL) >= 3) then {
             private _vehHL = vehicle player;
             private _fromPosHL = if (_vehHL != player) then { getPosWorld _vehHL } else { getPosWorld player };
@@ -251,12 +264,12 @@ if ((count _myRun) isEqualTo 0) then {
             private _zoneStrHL = "";
             if (_radHL > 0) then {
                 if (_dist2DHL <= _radHL) then {
-                    _zoneStrHL = "Vehicle: within radius";
+                    _zoneStrHL = if (_isAirUi) then { "Vehicle: within radius" } else { "Vehicle: at point radius" };
                 } else {
-                    _zoneStrHL = "Vehicle: outside radius";
+                    _zoneStrHL = if (_isAirUi) then { "Vehicle: outside radius" } else { "Vehicle: outside point radius" };
                 };
             } else {
-                _zoneStrHL = "Vehicle: distance to center";
+                _zoneStrHL = if (_isAirUi) then { "Vehicle: distance to center" } else { "Vehicle: distance to point" };
             };
 
             private _dirToC = [_fromPosHL, _centerHL] call BIS_fnc_dirTo;
@@ -269,7 +282,12 @@ if ((count _myRun) isEqualTo 0) then {
             private _clockHL = if (_sectorHL isEqualTo 0) then { 12 } else { _sectorHL };
             private _clockStrHL = "Center: " + (str _clockHL) + " o'clock";
 
-            private _titleHL = if (_segType isEqualTo "HOVER_POINT") then { "Hover zone" } else { "Landing zone" };
+            private _titleHL = "";
+            if (_segType isEqualTo "HOVER_POINT") then {
+                if (_isAirUi) then { _titleHL = "Hover zone" } else { _titleHL = "Stop point" };
+            } else {
+                if (_isAirUi) then { _titleHL = "Landing zone" } else { _titleHL = "Stop point" };
+            };
 
             _myLine = _myLine + "<t size='0.8' color='#6f6f6f'>--------------------</t><br/>";
             _myLine = _myLine + "<t size='0.85' color='#bdefff'>" + _titleHL + "</t><br/>";

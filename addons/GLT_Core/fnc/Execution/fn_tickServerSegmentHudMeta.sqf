@@ -15,16 +15,29 @@ if (_segIdx < count _segments) then {
     private _seg = _segments select _segIdx;
     _segmentType = _seg select 0;
     _segmentPos = _seg select 2;
+    private _uiKind = [(_run getOrDefault ["heli", objNull])] call GLT_Trials_fnc_vehicleMotionUiKind;
 
     switch (_segmentType) do {
         case "CROSS_GATE": {
-            _segmentDesc = format ["Fly through gate %1", _segIdx + 1];
+            _segmentDesc = switch (_uiKind) do {
+                case "GROUND": { format ["Drive through gate %1", _segIdx + 1] };
+                case "SHIP": { format ["Pass through gate %1", _segIdx + 1] };
+                default { format ["Fly through gate %1", _segIdx + 1] };
+            };
         };
         case "HOVER_POINT": {
-            _segmentDesc = format ["Hover above %1", _segIdx + 1];
+            _segmentDesc = switch (_uiKind) do {
+                case "GROUND": { format ["Stop at point %1", _segIdx + 1] };
+                case "SHIP": { format ["Hold at point %1", _segIdx + 1] };
+                default { format ["Hover above %1", _segIdx + 1] };
+            };
         };
         case "LAND_POINT": {
-            _segmentDesc = format ["Land at %1", _segIdx + 1];
+            _segmentDesc = switch (_uiKind) do {
+                case "GROUND": { format ["Stop at point %1", _segIdx + 1] };
+                case "SHIP": { format ["Hold at point %1", _segIdx + 1] };
+                default { format ["Land at %1", _segIdx + 1] };
+            };
         };
         case "SLING_PICKUP": {
             _segmentDesc = format ["Sling pickup %1", _segIdx + 1];
