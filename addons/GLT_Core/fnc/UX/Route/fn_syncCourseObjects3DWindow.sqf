@@ -7,6 +7,8 @@
     this layer applies hideObject (local only) for the driver and vehicle crew based on HUD run state.
     When a run row is resolved, other trials' course objects are locally hidden so concurrent actives
     do not clutter 3D; GLT_Trials_course3dOtherTrialObjs tracks restores between frames and on reset.
+    Restore uses GLT_Trials_activeRunsPublic (row index 13 = trialId): local hideObject false would defeat
+    server hideObjectGlobal on inactive trials after cancel, so visibility is aligned to still-active runs.
 
     Important: local hideObject false overrides hideObjectGlobal true (BIKI). After a run finishes, the
     server hides the course globally; do not keep re-applying the last window (END leaves the end ring
@@ -51,12 +53,31 @@ private _applyWindow = {
 };
 
 private _restoreOtherTrialCourse3DObjs = {
+    // Do not use hideObject false blindly: it overrides hideObjectGlobal true (BIKI), which would
+    // show every inactive trial's course after cancel / reset while the server still has them hidden.
+    private _activeTrialIds = [];
+    if (!isNil "GLT_Trials_activeRunsPublic") then {
+        {
+            private _tidR = _x param [13, ""];
+            if (_tidR isNotEqualTo "") then { _activeTrialIds pushBackUnique _tidR };
+        } forEach GLT_Trials_activeRunsPublic;
+    };
     {
-        if (!isNull _x) then {
-            if (_x getVariable ["GLT_Trials_runtimeAlwaysHidden", false]) then {
-                _x hideObject true;
+        private _o = _x;
+        if (!isNull _o) then {
+            if (_o getVariable ["GLT_Trials_runtimeAlwaysHidden", false]) then {
+                _o hideObject true;
             } else {
-                _x hideObject false;
+                private _show = false;
+                if (!isNil "GLT_Trials_trials") then {
+                    {
+                        private _row = _x;
+                        private _rtid = _row select 0;
+                        if ((_activeTrialIds find _rtid) < 0) then { continue };
+                        if ((_row param [8, []]) find _o >= 0) exitWith { _show = true };
+                    } forEach GLT_Trials_trials;
+                };
+                _o hideObject (!_show);
             };
         };
     } forEach (missionNamespace getVariable ["GLT_Trials_course3dOtherTrialObjs", []]);

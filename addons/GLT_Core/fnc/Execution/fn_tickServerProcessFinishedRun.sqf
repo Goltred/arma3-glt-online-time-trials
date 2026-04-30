@@ -7,6 +7,8 @@
 
 params ["_run", "_now"];
 
+[_run] call GLT_Trials_fnc_removeTrialRunGetOutEh;
+
 private _finishNow = _run getOrDefault ["finishNow", -1];
 private _effectiveNow = if (_finishNow >= 0) then { _finishNow } else { _now };
 

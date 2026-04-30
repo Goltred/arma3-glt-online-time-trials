@@ -8,6 +8,8 @@ params ["_run"];
 if (!isServer) exitWith {};
 if (isNil "_run") exitWith {};
 
+[_run] call GLT_Trials_fnc_removeTrialRunGetOutEh;
+
 [_run] call GLT_Trials_fnc_cleanupSlingCargo;
 [_run] call GLT_Trials_fnc_cleanupDestroyTargets;
 

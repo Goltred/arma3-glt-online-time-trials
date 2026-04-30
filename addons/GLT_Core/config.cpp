@@ -82,6 +82,8 @@ class CfgFunctions
         {
             file = "\z\GLT\addons\GLT_Core\fnc\Execution";
             class startRun {};
+            class installTrialRunGetOutEh {};
+            class removeTrialRunGetOutEh {};
             class requestCancelRun {};
             class updateRunState {};
             class tickServer {};

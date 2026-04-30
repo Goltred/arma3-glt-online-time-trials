@@ -17,6 +17,8 @@ if !(canMove _heli) exitWith { _run set ["didFinish", false]; true };
 private _pilotObj = _run get "pilotObj";
 if (isNull _pilotObj) exitWith { _run set ["didFinish", false]; true };
 if !(alive _pilotObj) exitWith { _run set ["didFinish", false]; true };
+// Authoritative on dedicated: pilot fully left the vehicle (avoids MP lag where vehicle/role desyncs briefly).
+if !(_pilotObj in crew _heli) exitWith { _run set ["didFinish", false]; true };
 // Abort if someone else is driving, or the starter is no longer an allowed controller (driver / empty-seat copilot).
 if !([_pilotObj, _heli] call GLT_Trials_fnc_playerIsTrialVehicleController) exitWith { _run set ["didFinish", false]; true };
 

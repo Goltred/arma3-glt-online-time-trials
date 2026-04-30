@@ -109,6 +109,7 @@ private _optionalSpawnedInf = [];
 _run set ["destroyInfOptionalGrps", _optionalSpawnedInf];
 
 GLT_Trials_activeRunsPrivate pushBack _run;
+[_run] call GLT_Trials_fnc_installTrialRunGetOutEh;
 
 // Publish active run row immediately; tick loop can be up to ~0.1s behind Draw3D on clients.
 [time] call GLT_Trials_fnc_tickServer;
