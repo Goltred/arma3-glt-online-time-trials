@@ -115,12 +115,7 @@ private _remStr = if (_remain >= 9.995) then {
     }
 };
 
-private _segTypeBar = _myRun param [9, ""];
-private _line = if (_segTypeBar isEqualTo "LAND_POINT") then {
-    "Land hold for " + _remStr + "s"
-} else {
-    "Hold for " + _remStr + "s"
-};
+private _line = "Hold for " + _remStr + "s";
 _txt ctrlSetStructuredText parseText (
     "<t align='center' valign='middle' size='0.78' color='#ffffff' shadow='2'>" + _line + "</t>"
 );

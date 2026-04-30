@@ -75,7 +75,7 @@ if (isClass (configFile >> "CfgPatches" >> "cba_main")) then {
     // DIK_T = 0x14; Shift + T
     ["GLT_Trials",
      "TimeTrialsSelect",
-     ["Time Trials - Select Trial", "Open the trial menu while driving an eligible vehicle."],
+     ["Time Trials - Select Trial", "Open the trial menu as driver, or as copilot when the pilot seat is empty (eligible vehicle)."],
      {},
      { [] call GLT_Trials_fnc_onKeySelectTrial },
      [0x14, [true, false, false]]

@@ -12,12 +12,13 @@ if (isNil "_run") exitWith {false};
 private _heli = _run get "heli";
 if (isNull _heli) exitWith { _run set ["didFinish", false]; true };
 if !(alive _heli) exitWith { _run set ["didFinish", false]; true };
-if (isNull (driver _heli)) exitWith { _run set ["didFinish", false]; true };
-
-// Abort if the original pilot is no longer driving.
+// Disabled / immobilised trial vehicle (engine, hull, etc.) — same as abort for the pilot.
+if !(canMove _heli) exitWith { _run set ["didFinish", false]; true };
 private _pilotObj = _run get "pilotObj";
 if (isNull _pilotObj) exitWith { _run set ["didFinish", false]; true };
-if (driver _heli isNotEqualTo _pilotObj) exitWith { _run set ["didFinish", false]; true };
+if !(alive _pilotObj) exitWith { _run set ["didFinish", false]; true };
+// Abort if someone else is driving, or the starter is no longer an allowed controller (driver / empty-seat copilot).
+if !([_pilotObj, _heli] call GLT_Trials_fnc_playerIsTrialVehicleController) exitWith { _run set ["didFinish", false]; true };
 
 private _trialId = _run get "trialId";
 private _trial = GLT_Trials_trialsById getOrDefault [_trialId, nil];
@@ -29,6 +30,12 @@ private _segmentIndex = _run get "segmentIndex";
 
 private _posWorld = getPosWorld _heli;
 private _lastPosWorld = _run get "lastPosWorld";
+private _lastTickNow = _run getOrDefault ["lastTickNow", -1];
+private _tickDelta = 0;
+if (_lastTickNow >= 0) then {
+    _tickDelta = _now - _lastTickNow;
+    if (_tickDelta < 0) then { _tickDelta = 0 };
+};
 
 private _finish = false;
 
@@ -41,6 +48,7 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
     private _segType = _seg select 0;
 
     private _segmentCompleted = false;
+    private _segmentCompletedAt = _now;
 
     switch (_segType) do {
         case "CROSS_GATE": {
@@ -48,9 +56,20 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
             private _gatePosWorld = _seg select 2;
             private _gateRadius = _seg select 6;
             // Simplified rule: if the heli touches the gate area, count it as crossed.
+            // For better precision without a faster loop, interpolate the crossing time between samples.
             private _dist2D = (_posWorld distance2D _gatePosWorld);
+            private _dist2DLast = (_lastPosWorld distance2D _gatePosWorld);
             if (_dist2D <= _gateRadius) then {
                 _segmentCompleted = true;
+                if (_tickDelta > 0 && { _dist2DLast > _gateRadius } && { _dist2DLast > _dist2D }) then {
+                    private _den = _dist2DLast - _dist2D;
+                    if (_den > 0) then {
+                        private _t = (_dist2DLast - _gateRadius) / _den;
+                        if (_t < 0) then { _t = 0 };
+                        if (_t > 1) then { _t = 1 };
+                        _segmentCompletedAt = _lastTickNow + (_tickDelta * _t);
+                    };
+                };
             };
         };
 
@@ -229,10 +248,11 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
     // Timer arms when segment 0 completes (startTime was -1 at run accept).
     if (_segmentCompleted) then {
         if ((_run get "startTime") < 0 && { _segmentIndex isEqualTo 0 }) then {
-            _run set ["startTime", _now];
+            _run set ["startTime", _segmentCompletedAt];
         };
         if (_segmentIndex >= ((count _segments) - 1)) then {
             _run set ["didFinish", true];
+            _run set ["finishNow", _segmentCompletedAt];
             _finish = true;
         } else {
             _run set ["segmentIndex", _segmentIndex + 1];
@@ -245,6 +265,7 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
 
 // Update last position for gate crossing.
 _run set ["lastPosWorld", _posWorld];
+_run set ["lastTickNow", _now];
 
 _finish
 

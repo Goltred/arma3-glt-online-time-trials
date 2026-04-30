@@ -1,6 +1,6 @@
 /*
     GLT_Trials_fnc_onKeySelectTrial
-    Invoked from a keybind to open the trial selection dialog for the vehicle you are driving.
+    Invoked from a keybind to open the trial selection dialog for the trial vehicle you control (driver or eligible copilot).
 */
 
 if (!hasInterface) exitWith {};
@@ -10,11 +10,11 @@ if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitW
 
 private _veh = vehicle player;
 if (_veh isEqualTo player) exitWith {
-    hintSilent "Time Trials: you must be in a vehicle as driver.";
+    hintSilent "Time Trials: you must be in a vehicle.";
 };
 
-if (driver _veh isNotEqualTo player) exitWith {
-    hintSilent "Time Trials: you must be the driver.";
+if !([player, _veh] call GLT_Trials_fnc_playerIsTrialVehicleController) exitWith {
+    hintSilent "Time Trials: you must be the driver, or copilot when the pilot seat is empty.";
 };
 
 if (isNil "GLT_Trials_trials") exitWith {

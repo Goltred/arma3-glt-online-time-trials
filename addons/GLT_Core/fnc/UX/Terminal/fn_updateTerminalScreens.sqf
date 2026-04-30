@@ -50,7 +50,7 @@ switch (_modeUpper) do {
                     _grid,
                     _trialName,
                     _segmentDesc,
-                    [_elapsed] call BIS_fnc_secondsToString
+                    [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs
                 ];
             };
         };
@@ -85,7 +85,7 @@ switch (_modeUpper) do {
                     _trialName,
                     _pilotName,
                     _dateStamp,
-                    ([_totalTime] call BIS_fnc_secondsToString)
+                    ([_totalTime] call GLT_Trials_fnc_formatElapsedWithMs)
                 ];
             };
         };

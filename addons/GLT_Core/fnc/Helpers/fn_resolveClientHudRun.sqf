@@ -25,7 +25,15 @@ if (_veh isNotEqualTo player) then {
 private _rowViewable = {
     params ["_row", "_uid", "_heliNetLocal"];
     private _pilotUid = _row param [1, ""];
-    if (_uid isEqualTo _pilotUid) exitWith { true };
+    // Pilot must still be seated in the trial vehicle — UID alone is not enough (otherwise dismount
+    // leaves a stale row matched via clientRunId and the UI stays in "active run" with no way to stop).
+    if (_uid isEqualTo _pilotUid) exitWith {
+        private _vp = vehicle player;
+        if (_vp isEqualTo player) exitWith { false };
+        private _trialVehNet = _row param [22, ""];
+        if (_trialVehNet isNotEqualTo "") exitWith { _trialVehNet isEqualTo (netId _vp) };
+        true
+    };
     private _h = _row param [22, ""];
     if (
         _heliNetLocal isNotEqualTo ""
@@ -49,7 +57,7 @@ if (_rid >= 0) then {
     if ((count _byRun) > 0) exitWith { _byRun select 0 };
 };
 
-private _byPilot = _list select { (_x select 1) isEqualTo _myUID };
+private _byPilot = _list select { (_x select 1) isEqualTo _myUID && { [_x, _myUID, _vn] call _rowViewable } };
 if ((count _byPilot) > 0) exitWith { _byPilot select 0 };
 
 if (_vn isNotEqualTo "") then {

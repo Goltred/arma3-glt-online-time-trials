@@ -25,6 +25,19 @@ if ((count _resolvedRow) > 0) then {
         && { (parseNumber (str GLT_Trials_clientRunId)) >= 0 }
         && { !(missionNamespace getVariable ["GLT_Trials_clientRunSyncedOnce", false]) };
     if (!_pendingFirstSync) then {
+        private _clearStaleHud = {
+            GLT_Trials_spectatorResolveMissFrames = 0;
+            GLT_Trials_clientRunSyncStarted = -1;
+            GLT_Trials_clientHudShown = false;
+            GLT_Trials_clientRunId = -1;
+            GLT_Trials_clientRunSyncedOnce = false;
+            GLT_Trials_lastSeenRunRow = [];
+            GLT_Trials_lastSeenRunAt = -1;
+            GLT_Trials_finishHudUntil = -1;
+            GLT_Trials_clientHudSpectator = false;
+            [] call GLT_Trials_fnc_deleteTrialRouteMarkers;
+            hintSilent "";
+        };
         if (GLT_Trials_clientHudShown && { GLT_Trials_clientHudSpectator }) then {
             private _dropSpectator = false;
             if (_onFoot) then {
@@ -37,17 +50,22 @@ if ((count _resolvedRow) > 0) then {
                 };
             };
             if (_dropSpectator) then {
-                GLT_Trials_spectatorResolveMissFrames = 0;
-                GLT_Trials_clientRunSyncStarted = -1;
-                GLT_Trials_clientHudShown = false;
-                GLT_Trials_clientRunId = -1;
-                GLT_Trials_clientRunSyncedOnce = false;
-                GLT_Trials_lastSeenRunRow = [];
-                GLT_Trials_lastSeenRunAt = -1;
-                GLT_Trials_finishHudUntil = -1;
-                GLT_Trials_clientHudSpectator = false;
-                [] call GLT_Trials_fnc_deleteTrialRouteMarkers;
-                hintSilent "";
+                [] call _clearStaleHud;
+            };
+        };
+        // Pilot HUD can go stale the same way if resolve rules change or PV lags; mirror spectator tolerance.
+        if (GLT_Trials_clientHudShown && { !(GLT_Trials_clientHudSpectator) }) then {
+            private _dropPilot = false;
+            if (_onFoot) then {
+                _dropPilot = true;
+            } else {
+                GLT_Trials_spectatorResolveMissFrames = GLT_Trials_spectatorResolveMissFrames + 1;
+                if (GLT_Trials_spectatorResolveMissFrames > 45) then {
+                    _dropPilot = true;
+                };
+            };
+            if (_dropPilot) then {
+                [] call _clearStaleHud;
             };
         };
     };

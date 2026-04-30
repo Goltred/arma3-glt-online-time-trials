@@ -90,7 +90,7 @@ if ((count _myRun) isEqualTo 0) then {
                 _myLine = format [
                     "<t size='0.9' color='#7CFC00'>Finished: %1<br/>Final Time: %2</t><br/>",
                     _trialName,
-                    [_elapsed] call BIS_fnc_secondsToString
+                    [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs
                 ];
             } else {
                 _myLine = "<t size='0.9' color='#ff8866'>Run discarded (not completed).</t><br/>";
@@ -104,7 +104,7 @@ if ((count _myRun) isEqualTo 0) then {
                 _myLine = format [
                     "<t size='0.9' color='#7CFC00'>Finished: %1<br/>Final Time: %2</t><br/>",
                     _trialName,
-                    [_elapsed] call BIS_fnc_secondsToString
+                    [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs
                 ];
                 if (GLT_Trials_nextMarkerName in allMapMarkers) then { deleteMarkerLocal GLT_Trials_nextMarkerName; };
             } else {
@@ -148,7 +148,7 @@ if ((count _myRun) isEqualTo 0) then {
         (_wpIdxN + 1) max 1,
         (_wpTotN max 1),
         _segmentDesc,
-        [_elapsed] call BIS_fnc_secondsToString
+        [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs
     ];
 
     if ((_segType isEqualTo "SLING_DELIVER_CIRCLE") || { _segType isEqualTo "SLING_DELIVER_RECT" }) then {
@@ -289,9 +289,15 @@ if ((count _myRun) isEqualTo 0) then {
                 if (_isAirUi) then { _titleHL = "Landing zone" } else { _titleHL = "Stop point" };
             };
 
+            private _dirLineHL = _distLineHL + " - " + _clockStrHL;
+            if (_segType isEqualTo "HOVER_POINT") then {
+                private _altAgl = round (((ASLToAGL _centerHL) select 2) max 0);
+                _dirLineHL = _dirLineHL + " - " + (str _altAgl) + "m AGL";
+            };
+
             _myLine = _myLine + "<t size='0.8' color='#6f6f6f'>--------------------</t><br/>";
             _myLine = _myLine + "<t size='0.85' color='#bdefff'>" + _titleHL + "</t><br/>";
-            _myLine = _myLine + "<t size='0.82' color='#ffffff'>" + _zoneStrHL + "<br/>" + _distLineHL + " - " + _clockStrHL + "</t>";
+            _myLine = _myLine + "<t size='0.82' color='#ffffff'>" + _zoneStrHL + "<br/>" + _dirLineHL + "</t>";
         };
     };
 

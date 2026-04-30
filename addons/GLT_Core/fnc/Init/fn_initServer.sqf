@@ -6,7 +6,7 @@
 if (!isServer) exitWith {};
 
 // Server authoritative containers
-GLT_Trials_trials = [];                   // public trial list: + vehicleCategoryMask at index 9
+GLT_Trials_trials = [];                   // public trial list: vehicleCategoryMask at index 9; reversed-route flag at index 10 (see registerTrial)
 GLT_Trials_categoryMaskByTrialId = createHashMap; // trialId -> mask; broadcast for reliable client filtering (see resolveTrialCategoryMask)
 GLT_Trials_trialsById = createHashMap;   // internal trial configs by id
 GLT_Trials_activeRunsPrivate = [];       // internal run hashmaps

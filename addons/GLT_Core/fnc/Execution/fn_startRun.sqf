@@ -1,6 +1,6 @@
 /*
     GLT_Trials_fnc_startRun
-    Server-side start handler for a driver selecting a trial.
+    Server-side start handler for the trial vehicle operator selecting a trial.
     Params: [_heli, _trialId, _player]
     Returns: runId (number) or -1 if rejected.
 */
@@ -41,8 +41,8 @@ if ((count _catMask) isEqualTo 4) then {
 // Only allow one active run per pilot.
 if ({ (_x get "pilotUID") isEqualTo _pilotUID } count GLT_Trials_activeRunsPrivate > 0) exitWith {-1};
 
-// Ensure player is driving the trial vehicle.
-if (driver _heli isNotEqualTo _player) exitWith {-1};
+// Driver, or empty driver seat + unit can take driver (e.g. heli copilot).
+if !([_player, _heli] call GLT_Trials_fnc_playerIsTrialVehicleController) exitWith {-1};
 
 private _runId = floor (diag_tickTime * 1000);
 
@@ -61,6 +61,7 @@ _run set ["heliType", _heliType];
 _run set ["heli", _heli];
 _run set ["pilotObj", _player];
 _run set ["startTime", -1];
+_run set ["finishNow", -1];
 
 private _segments = _trial select _tcSegments;
 // segmentIndex 0 = first waypoint; startTime stays -1 until segment 0 completes (timer arms then).
@@ -81,6 +82,7 @@ _run set ["destroyCurrentObj", objNull];
 _run set ["destroyCurrentGroup", grpNull];
 
 _run set ["lastPosWorld", getPosWorld _heli];
+_run set ["lastTickNow", time];
 
 // tickServer uses this to decide whether to record leaderboard.
 _run set ["didFinish", false];

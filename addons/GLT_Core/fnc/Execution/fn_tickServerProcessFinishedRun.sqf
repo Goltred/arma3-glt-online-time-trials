@@ -7,16 +7,19 @@
 
 params ["_run", "_now"];
 
+private _finishNow = _run getOrDefault ["finishNow", -1];
+private _effectiveNow = if (_finishNow >= 0) then { _finishNow } else { _now };
+
 private _completed = (_run get "didFinish") isEqualTo true;
 private _startTime = _run get "startTime";
 private _elapsedShow = 0;
 if (_startTime >= 0) then {
-    _elapsedShow = _now - _startTime;
+    _elapsedShow = _effectiveNow - _startTime;
     if (_elapsedShow < 0) then { _elapsedShow = 0 };
 };
 
 if (_completed) then {
-    [_run, _now] call GLT_Trials_fnc_finishRun;
+    [_run, _effectiveNow] call GLT_Trials_fnc_finishRun;
 } else {
     [_run] call GLT_Trials_fnc_cleanupSlingCargo;
     [_run] call GLT_Trials_fnc_cleanupDestroyTargets;

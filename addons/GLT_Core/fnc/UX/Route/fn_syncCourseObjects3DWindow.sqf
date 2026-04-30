@@ -5,12 +5,15 @@
 
     Server still toggles hideObjectGlobal via syncCourseObjectVisibilityFull / ForTrialIds when a trial has any active run;
     this layer applies hideObject (local only) for the driver and vehicle crew based on HUD run state.
+    When a run row is resolved, other trials' course objects are locally hidden so concurrent actives
+    do not clutter 3D; GLT_Trials_course3dOtherTrialObjs tracks restores between frames and on reset.
 
     Important: local hideObject false overrides hideObjectGlobal true (BIKI). After a run finishes, the
     server hides the course globally; do not keep re-applying the last window (END leaves the end ring
     with hideObject false) or that ring stays visible until local overrides are cleared.
 
-    Trial row GLT_Trials_trials index 8 = course object list; index 9 = vehicle category mask (see registerTrial).
+    Trial row GLT_Trials_trials index 8 = course object list; index 9 = vehicle category mask; index 10 = reversed-route
+    flag (1 = segment order inverted vs Eden routeIndex on objects; 0 = forward). See registerTrial.
     Each course object should have GLT_Trials_routeIndex (set
     at register time). Missing routeIndex => left visible (compat with older missions).
 
@@ -20,7 +23,7 @@
 if (!hasInterface) exitWith {};
 
 private _applyWindow = {
-    params ["_activeR", "_iMax", "_courseObjs"];
+    params ["_activeR", "_iMax", "_courseObjs", ["_nRoute", -1], ["_routeInverted", 0]];
     {
         if (isNull _x) then { continue };
         if (_x getVariable ["GLT_Trials_runtimeAlwaysHidden", false]) then {
@@ -30,14 +33,57 @@ private _applyWindow = {
         private _ri = _x getVariable ["GLT_Trials_routeIndex", -1];
         private _show = true;
         if (_ri >= 0) then {
-            _show = _ri >= _activeR && { _ri <= _iMax };
+            if (_routeInverted > 0 && { _nRoute > 0 }) then {
+                private _phis = [];
+                private _j = _activeR;
+                while { _j <= _iMax } do {
+                    private _phys = (_nRoute - 1 - _j) max 0;
+                    _phis pushBackUnique _phys;
+                    _j = _j + 1;
+                };
+                _show = (_phis find _ri) >= 0;
+            } else {
+                _show = _ri >= _activeR && { _ri <= _iMax };
+            };
         };
         _x hideObject (!_show);
     } forEach _courseObjs;
 };
 
+private _restoreOtherTrialCourse3DObjs = {
+    {
+        if (!isNull _x) then {
+            if (_x getVariable ["GLT_Trials_runtimeAlwaysHidden", false]) then {
+                _x hideObject true;
+            } else {
+                _x hideObject false;
+            };
+        };
+    } forEach (missionNamespace getVariable ["GLT_Trials_course3dOtherTrialObjs", []]);
+    missionNamespace setVariable ["GLT_Trials_course3dOtherTrialObjs", []];
+};
+
+private _hideOtherTrialsCourse3D = {
+    params ["_ownTid", "_ownCourseObjs"];
+    call _restoreOtherTrialCourse3DObjs;
+    if (isNil "GLT_Trials_trials") exitWith {};
+    private _newOther = [];
+    {
+        private _rowTid = _x select 0;
+        if (_rowTid isEqualTo _ownTid) then { continue };
+        {
+            if (isNull _x) then { continue };
+            if (_x in _ownCourseObjs) then { continue };
+            _x hideObject true;
+            _newOther pushBackUnique _x;
+        } forEach (_x param [8, []]);
+    } forEach GLT_Trials_trials;
+    missionNamespace setVariable ["GLT_Trials_course3dOtherTrialObjs", _newOther];
+};
+
 // Clear local hideObject overrides so server hideObjectGlobal is not defeated (see header).
 private _resetLocal = {
+    call _restoreOtherTrialCourse3DObjs;
     private _objs = missionNamespace getVariable ["GLT_Trials_course3dWindowObjs", []];
     if ((count _objs) isEqualTo 0) then {
         private _c = missionNamespace getVariable ["GLT_Trials_course3dCache", []];
@@ -70,8 +116,15 @@ private _expectingRunRow = _runIdN >= 0;
 
 if (isNil "GLT_Trials_activeRunsPublic") exitWith {
     if (!_expectingRunRow) then { call _resetLocal } else {
+        call _restoreOtherTrialCourse3DObjs;
         private _gapCache = missionNamespace getVariable ["GLT_Trials_course3dCache", []];
-        if ((count _gapCache) >= 3) then { _gapCache call _applyWindow };
+        if ((count _gapCache) >= 5) then {
+            [_gapCache select 0, _gapCache select 1, _gapCache select 2, _gapCache select 3, _gapCache select 4] call _applyWindow;
+        } else {
+            if ((count _gapCache) >= 3) then {
+                [_gapCache select 0, _gapCache select 1, _gapCache select 2] call _applyWindow;
+            };
+        };
     };
 };
 
@@ -84,8 +137,15 @@ if ((count _myRun) isEqualTo 0) exitWith {
         private _syncedOnce = missionNamespace getVariable ["GLT_Trials_clientRunSyncedOnce", false];
         if (!_syncedOnce) then {
             // First server row not yet seen: empty public list is usually a short MP sync gap.
+            call _restoreOtherTrialCourse3DObjs;
             private _gapCache = missionNamespace getVariable ["GLT_Trials_course3dCache", []];
-            if ((count _gapCache) >= 3) then { _gapCache call _applyWindow };
+            if ((count _gapCache) >= 5) then {
+                [_gapCache select 0, _gapCache select 1, _gapCache select 2, _gapCache select 3, _gapCache select 4] call _applyWindow;
+            } else {
+                if ((count _gapCache) >= 3) then {
+                    [_gapCache select 0, _gapCache select 1, _gapCache select 2] call _applyWindow;
+                };
+            };
         } else {
             // Row gone after we had a row: run finished/aborted — do not re-apply END window (local hideObject false).
             call _resetLocal;
@@ -101,6 +161,7 @@ if (missionNamespace getVariable ["GLT_Trials_timeTrialsShowFullCourse3D", false
         []
     };
     private _objsF = _trialRowFull param [8, []];
+    [_tidF, _objsF] call _hideOtherTrialsCourse3D;
     {
         if (!isNull _x) then {
             _x hideObject (_x getVariable ["GLT_Trials_runtimeAlwaysHidden", false]);
@@ -118,10 +179,10 @@ private _trialRow = if (!isNil "GLT_Trials_trials" && { _tid isNotEqualTo "" }) 
 };
 
 private _courseObjs = _trialRow param [8, []];
-if ((count _courseObjs) isEqualTo 0) exitWith {};
+if ((count _courseObjs) isEqualTo 0) exitWith { call _restoreOtherTrialCourse3DObjs };
 
 private _route = _trialRow param [7, []];
-if ((count _route) isEqualTo 0) exitWith {};
+if ((count _route) isEqualTo 0) exitWith { call _restoreOtherTrialCourse3DObjs };
 
 private _segType = _myRun param [9, ""];
 private _wpIndex = _myRun param [10, 0];
@@ -136,9 +197,12 @@ if (_activeR >= _nR) then { _activeR = _nR - 1 };
 
 private _iMax = (_activeR + 2) min (_nR - 1);
 
-[_activeR, _iMax, _courseObjs] call _applyWindow;
+private _routeInv = _trialRow param [10, 0];
+if !(_routeInv isEqualType 0) then { _routeInv = parseNumber (str _routeInv) };
+[_tid, _courseObjs] call _hideOtherTrialsCourse3D;
+[_activeR, _iMax, _courseObjs, _nR, _routeInv] call _applyWindow;
 
 missionNamespace setVariable ["GLT_Trials_course3dWindowObjs", _courseObjs];
-missionNamespace setVariable ["GLT_Trials_course3dCache", [_activeR, _iMax, _courseObjs]];
+missionNamespace setVariable ["GLT_Trials_course3dCache", [_activeR, _iMax, _courseObjs, _nR, _routeInv]];
 
 true
