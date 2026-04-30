@@ -57,7 +57,15 @@ if ((count _resolvedRow) > 0) then {
         if (GLT_Trials_clientHudShown && { !(GLT_Trials_clientHudSpectator) }) then {
             private _dropPilot = false;
             if (_onFoot) then {
-                _dropPilot = true;
+                // Leaving the vehicle clears the public run row immediately (resolveClientHudRun requires
+                // the pilot to still be in the trial vehicle). Do not wipe HUD here while the finish /
+                // discard banner window is active — otherwise updateBaseScreens never runs and the discard
+                // hint is cleared in the same frame before it can be shown.
+                private _pendingFinishBanner = false;
+                if (!isNil "GLT_Trials_lastSeenRunRow" && {!isNil "GLT_Trials_finishHudUntil"}) then {
+                    _pendingFinishBanner = (count GLT_Trials_lastSeenRunRow) > 0 && { GLT_Trials_finishHudUntil > time };
+                };
+                _dropPilot = !_pendingFinishBanner;
             } else {
                 GLT_Trials_spectatorResolveMissFrames = GLT_Trials_spectatorResolveMissFrames + 1;
                 if (GLT_Trials_spectatorResolveMissFrames > 45) then {

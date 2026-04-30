@@ -13,8 +13,10 @@ GLT_Trials_activeRunsPrivate = [];       // internal run hashmaps
 GLT_Trials_activeRunsPublic = [];        // for clients (HUD)
 // Client HUD: [[runId, pilotUID, completedBool, elapsedSec], ...] for runs that ended this tick (success or discard)
 GLT_Trials_runEndBroadcast = [];
-GLT_Trials_recentRuns = [];              // completed runs (server internal)
-GLT_Trials_recentRunsPublic = [];       // completed runs (client leaderboard)
+GLT_Trials_recentRuns = [];              // completed recent runs (server internal, chronological)
+GLT_Trials_recentRunsPublic = [];        // completed runs (client recent feed, newest first)
+GLT_Trials_leaderboardByTrial = createHashMap; // trialId -> (pilotUID -> accepted attempts[<=3])
+GLT_Trials_perTrialRunsPublic = createHashMap; // trialId -> flattened/sorted attempts for terminal
 // True after leaderboard mutation; cleared when tickServer broadcasts recentRunsPublic.
 GLT_Trials_recentRunsDirty = false;
 // Last set of trialIds with an active run (for diff-based course visibility); [] after full sync.
@@ -51,7 +53,17 @@ if (count _masters > 0) then {
 
 // Load leaderboard if persistence enabled
 if (GLT_Trials_persistenceMode > 0) then {
-    GLT_Trials_recentRuns = ["default", GLT_Trials_persistenceMode] call GLT_Trials_fnc_loadLeaderboard;
+    private _loaded = ["default", GLT_Trials_persistenceMode] call GLT_Trials_fnc_loadLeaderboard;
+    if (_loaded isEqualType createHashMap) then {
+        GLT_Trials_recentRuns = _loaded getOrDefault ["recent", []];
+        GLT_Trials_leaderboardByTrial = _loaded getOrDefault ["byTrial", createHashMap];
+        if !(GLT_Trials_leaderboardByTrial isEqualType createHashMap) then {
+            GLT_Trials_leaderboardByTrial = createHashMap;
+        };
+    } else {
+        GLT_Trials_recentRuns = [];
+        GLT_Trials_leaderboardByTrial = createHashMap;
+    };
 };
 
 // Clamp loaded data to current leaderboard size (keeps chronological tail).
@@ -61,8 +73,22 @@ if (count GLT_Trials_recentRuns > GLT_Trials_leaderboardSize) then {
 };
 
 GLT_Trials_recentRunsPublic = +GLT_Trials_recentRuns;
-// Sort client-facing leaderboard by total runtime (index 2 of entry)
-GLT_Trials_recentRunsPublic = [GLT_Trials_recentRunsPublic, [], { _x select 2 }, "ASCEND"] call BIS_fnc_sortBy;
+reverse GLT_Trials_recentRunsPublic;
+
+// Build public per-trial projection (trialId -> flat sorted attempts).
+{
+    private _trialId = _x;
+    private _byPilot = GLT_Trials_leaderboardByTrial getOrDefault [_trialId, createHashMap];
+    private _flat = [];
+    {
+        private _rows = _byPilot getOrDefault [_x, []];
+        {
+            _flat pushBack _x;
+        } forEach _rows;
+    } forEach (keys _byPilot);
+    _flat = [_flat, [], { _x select 2 }, "ASCEND"] call BIS_fnc_sortBy;
+    GLT_Trials_perTrialRunsPublic set [_trialId, _flat];
+} forEach (keys GLT_Trials_leaderboardByTrial);
 
 // Start server tick loop for active runs
 [] spawn {
@@ -87,6 +113,7 @@ publicVariable "GLT_Trials_persistenceBackend";
 publicVariable "GLT_Trials_activeRunsPublic";
 publicVariable "GLT_Trials_runEndBroadcast";
 publicVariable "GLT_Trials_recentRunsPublic";
+publicVariable "GLT_Trials_perTrialRunsPublic";
 publicVariable "GLT_Trials_trialsAvailable";
 publicVariable "GLT_Trials_categoryMaskByTrialId";
 

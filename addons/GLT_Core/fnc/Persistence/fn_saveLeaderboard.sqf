@@ -1,7 +1,7 @@
 /*
     GLT_Trials_fnc_saveLeaderboard
     Params: [_key, _mode]
-    Saves current GLT_Trials_recentRuns to configured backend.
+    Saves current leaderboard state to configured backend.
 */
 
 params ["_key", "_mode"];
@@ -13,7 +13,12 @@ if (_mode <= 0) exitWith {};
 private _backend = GLT_Trials_persistenceBackend;
 if (isNil "_backend") then { _backend = "profileNamespace" };
 
-private _data = +GLT_Trials_recentRuns;
+// v2 payload: [2, recentRows, byTrialPairs]
+private _data = [
+    2,
+    +GLT_Trials_recentRuns,
+    +toArray GLT_Trials_leaderboardByTrial
+];
 
 switch (_backend) do {
     case "profileNamespace": {

@@ -43,7 +43,7 @@ if (isNil "GLT_Trials_draw3D_eh" || { GLT_Trials_draw3D_eh < 0 }) then {
     }];
 };
 
-// Setup interactive terminals (single class: GLT_Trials_Terminal; Rsc UI with Live / Leaderboard tabs).
+// Setup interactive terminals (single class: GLT_Trials_Terminal; Rsc UI with Active / Recent / Leaderboards).
 {
     private _obj = _x;
     if (isNull _obj) exitWith {};
@@ -54,7 +54,7 @@ if (isNil "GLT_Trials_draw3D_eh" || { GLT_Trials_draw3D_eh < 0 }) then {
         "Time Trials Terminal",
         {
             params ["_target", "_caller"];
-            ["LIVE", _target, _caller] call GLT_Trials_fnc_openTerminalView;
+            ["RECENT", _target, _caller] call GLT_Trials_fnc_openTerminalView;
         },
         [],
         1.5,

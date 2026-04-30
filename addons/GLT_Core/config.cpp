@@ -153,6 +153,8 @@ class CfgFunctions
             class trialDialogButton {};
             class terminalDialogButton {};
             class openTerminalView {};
+            class terminalApplyModeVisuals {};
+            class terminalCommitHintAngles {};
         };
 
         class UXHUD
@@ -177,8 +179,10 @@ class CfgFunctions
         class UXTerminal
         {
             file = "\z\GLT\addons\GLT_Core\fnc\UX\Terminal";
+            class terminalBuildTrialList {};
             class updateBaseScreens {};
             class updateTerminalScreens {};
+            class terminalRowsPerPage {};
         };
 
         class UXEffects
@@ -218,6 +222,52 @@ class RscStructuredText;
 class RscPicture;
 class RscControlsGroup;
 
+#include "cfgGLT_Trials_RscCommon.hpp"
+
+// Shared bases for selector + terminal (inherit to avoid duplicated color/period blocks).
+class GLT_Trials_Rsc_TabletPanel: RscText
+{
+    text = "";
+    colorBackground[] = { GLT_TRIALS_UI_PANEL_BG };
+    colorText[] = {0, 0, 0, 0};
+};
+
+class GLT_Trials_Rsc_TrialUiTitle: RscText
+{
+    text = "";
+    colorText[] = { GLT_TRIALS_UI_TITLE_TXT };
+    colorBackground[] = {0, 0, 0, 0};
+    font = "EtelkaMonospacePro";
+    shadow = 1;
+};
+
+class GLT_Trials_Rsc_TrialUiAccent: RscText
+{
+    text = "";
+    colorText[] = { GLT_TRIALS_UI_ACCENT_TXT };
+    colorBackground[] = {0, 0, 0, 0};
+    font = "EtelkaMonospacePro";
+    shadow = 1;
+    style = 0;
+};
+
+class GLT_Trials_Rsc_InvisibleHotspot: RscButton
+{
+    text = "";
+    period = 0;
+    periodFocus = 0;
+    periodOver = 0;
+    font = "EtelkaMonospacePro";
+    colorBackground[] = {0, 0, 0, 0};
+    colorBackgroundDisabled[] = {0, 0, 0, 0};
+    colorBackgroundActive[] = { GLT_TRIALS_UI_HOTSPOT_FLASH };
+    colorBackgroundFocused[] = {0, 0, 0, 0};
+    colorFocused[] = {0, 0, 0, 0};
+    color[] = {0, 0, 0, 0};
+    colorDisabled[] = {0, 0, 0, 0};
+    colorActive[] = {0, 0, 0, 0};
+};
+
 class RscDisplayGLT_Trials_Selector
 {
     idd = 88000;
@@ -238,64 +288,46 @@ class RscDisplayGLT_Trials_Selector
             h = 1500 * pixelH;
         };
 
-        class ActiveBackdrop: RscText
+        class ActiveBackdrop: GLT_Trials_Rsc_TabletPanel
         {
             idc = 1010;
-            text = "";
             // Anchored to measured screen area from source bezel art (scaled to 1500x1500).
             x = (0.5 - (750 * pixelW)) + (237 * pixelW);
             y = (0.5 - (750 * pixelH)) + (444 * pixelH);
             w = 954 * pixelW;
             h = 646 * pixelH;
-            // Fill the full tablet screen area so UI text always sits over a dark panel.
-            colorBackground[] = {0.01, 0.04, 0.03, 0.86};
             show = 1;
         };
 
-        class Title: RscText
+        class Title: GLT_Trials_Rsc_TrialUiTitle
         {
             idc = 1000;
-            text = "";
             x = (0.5 - (750 * pixelW)) + (237 * pixelW);
             y = (0.5 - (750 * pixelH)) + (452 * pixelH);
             w = 954 * pixelW;
             h = 40 * pixelH;
-            colorText[] = {0.72, 0.98, 0.78, 1};
-            colorBackground[] = {0, 0, 0, 0};
-            font = "EtelkaMonospacePro";
-            shadow = 1;
         };
 
-        class ActionHintLabel: RscText
+        class ActionHintLabel: GLT_Trials_Rsc_TrialUiAccent
         {
             idc = 1012;
-            text = "";
             // Right-aligned prompt; wide enough so long strings are not clipped on the left.
             // Inner screen x=237..1191 (w=954); keep right edge at 1191.
             x = (0.5 - (750 * pixelW)) + (691 * pixelW);
             y = (0.5 - (750 * pixelH)) + (950 * pixelH);
             w = 500 * pixelW;
             h = 48 * pixelH;
-            colorText[] = {0.35, 0.95, 0.98, 1};
-            colorBackground[] = {0, 0, 0, 0};
-            font = "EtelkaMonospacePro";
             style = 1; // right-aligned text
-            shadow = 1;
         };
 
-        class PageLabel: RscText
+        class PageLabel: GLT_Trials_Rsc_TrialUiAccent
         {
             idc = 1013;
-            text = "";
             x = (0.5 - (750 * pixelW)) + (915 * pixelW);
             y = (0.5 - (750 * pixelH)) + (452 * pixelH);
             w = 276 * pixelW;
             h = 40 * pixelH;
-            colorText[] = {0.35, 0.95, 0.98, 1};
-            colorBackground[] = {0, 0, 0, 0};
-            font = "EtelkaMonospacePro";
             style = 1;
-            shadow = 1;
         };
 
         class ActiveSummaryGroup: RscControlsGroup
@@ -360,79 +392,51 @@ class RscDisplayGLT_Trials_Selector
         }
 
         // Physical tablet button hotspots (1024 source coords scaled to 1500 frame).
-        class TabletPowerHotspot: TrialButton
+        class TabletPowerHotspot: GLT_Trials_Rsc_InvisibleHotspot
         {
             idc = 1610;
-            text = "";
             x = (0.5 - (750 * pixelW)) + (1331.54 * pixelW);
             y = (0.5 - (750 * pixelH)) + (487.80 * pixelH);
             w = 64.45 * pixelW;
             h = 54.20 * pixelH;
             tooltip = "Close";
             action = "['CANCEL'] call GLT_Trials_fnc_trialDialogButton;";
-            colorBackground[] = {0, 0, 0, 0};
-            colorBackgroundActive[] = {0.12, 0.28, 0.20, 0.35};
-            colorBackgroundFocused[] = {0, 0, 0, 0};
-            colorFocused[] = {0, 0, 0, 0};
-            color[] = {0, 0, 0, 0};
-            colorActive[] = {0, 0, 0, 0};
             show = 1;
         };
 
-        class TabletUpHotspot: TrialButton
+        class TabletUpHotspot: GLT_Trials_Rsc_InvisibleHotspot
         {
             idc = 1611;
-            text = "";
             x = (0.5 - (750 * pixelW)) + (1294.92 * pixelW);
             y = (0.5 - (750 * pixelH)) + (559.57 * pixelH);
             w = 55.66 * pixelW;
             h = 39.55 * pixelH;
             tooltip = "Previous page";
             action = "['PAGE_UP'] call GLT_Trials_fnc_trialDialogButton;";
-            colorBackground[] = {0, 0, 0, 0};
-            colorBackgroundActive[] = {0.12, 0.28, 0.20, 0.35};
-            colorBackgroundFocused[] = {0, 0, 0, 0};
-            colorFocused[] = {0, 0, 0, 0};
-            color[] = {0, 0, 0, 0};
-            colorActive[] = {0, 0, 0, 0};
             show = 1;
         };
 
-        class TabletDownHotspot: TrialButton
+        class TabletDownHotspot: GLT_Trials_Rsc_InvisibleHotspot
         {
             idc = 1612;
-            text = "";
             x = (0.5 - (750 * pixelW)) + (1294.92 * pixelW);
             y = (0.5 - (750 * pixelH)) + (656.25 * pixelH);
             w = 55.66 * pixelW;
             h = 38.09 * pixelH;
             tooltip = "Next page";
             action = "['PAGE_DOWN'] call GLT_Trials_fnc_trialDialogButton;";
-            colorBackground[] = {0, 0, 0, 0};
-            colorBackgroundActive[] = {0.12, 0.28, 0.20, 0.35};
-            colorBackgroundFocused[] = {0, 0, 0, 0};
-            colorFocused[] = {0, 0, 0, 0};
-            color[] = {0, 0, 0, 0};
-            colorActive[] = {0, 0, 0, 0};
             show = 1;
         };
 
-        class TabletOkHotspot: TrialButton
+        class TabletOkHotspot: GLT_Trials_Rsc_InvisibleHotspot
         {
             idc = 1613;
-            text = "";
             x = (0.5 - (750 * pixelW)) + (1250.98 * pixelW);
             y = (0.5 - (750 * pixelH)) + (950.68 * pixelH);
             w = 62.99 * pixelW;
             h = 42.48 * pixelH;
             tooltip = "Start / Stop trial";
             action = "private _active = missionNamespace getVariable ['GLT_Trials_trialMenuActiveRow', []]; if ((count _active) > 0) then { ['STOP'] call GLT_Trials_fnc_trialDialogButton; } else { ['OK'] call GLT_Trials_fnc_trialDialogButton; };";
-            colorBackground[] = {0, 0, 0, 0};
-            colorBackgroundActive[] = {0.12, 0.28, 0.20, 0.35};
-            colorBackgroundFocused[] = {0, 0, 0, 0};
-            colorFocused[] = {0, 0, 0, 0};
-            color[] = {0, 0, 0, 0};
-            colorActive[] = {0, 0, 0, 0};
             show = 1;
         };
     };
@@ -443,88 +447,213 @@ class RscDisplayGLT_Trials_Terminal
     idd = 88100;
     movingEnable = 0;
     enableSimulation = 1;
-    onUnload = "GLT_Trials_terminalViewActive = false; missionNamespace setVariable ['GLT_Trials_terminalMode', 'LIVE']; missionNamespace setVariable ['GLT_Trials_terminalObject', objNull];";
+    onUnload = "GLT_Trials_terminalViewActive = false; missionNamespace setVariable ['GLT_Trials_terminalMode', 'LEADERBOARD']; missionNamespace setVariable ['GLT_Trials_terminalObject', objNull]; missionNamespace setVariable ['GLT_Trials_terminalLbContext', 'RECENT']; missionNamespace setVariable ['GLT_Trials_terminalLbTrialId', '']; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdx', 0]; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdxLocal', -1]; missionNamespace setVariable ['GLT_Trials_terminalTrialPickPopulateLock', false];";
 
     class controls
     {
-        class Frame: RscText
+        // Dark panel behind transparent screen (slightly larger than clear aperture; see cfgGLT_Trials_RscCommon.hpp).
+        class TerminalScreenBackdrop: GLT_Trials_Rsc_TabletPanel
         {
             idc = 1200;
-            text = "";
-            x = 0.22 - (100 * pixelW); y = 0.18;
-            w = 0.56 + (200 * pixelW); h = 0.62;
-            colorBackground[] = {0, 0, 0, 0.75};
-        };
-
-        class Title: RscText
-        {
-            idc = 1100;
-            text = "Time Trials Terminal";
-            x = 0.24 - (100 * pixelW); y = 0.20;
-            w = 0.52 + (200 * pixelW); h = 0.04;
-        };
-
-        class LiveButton: RscButton
-        {
-            idc = 1602;
-            text = "Live Trials";
-            x = 0.24 - (100 * pixelW); y = 0.25;
-            w = 0.16; h = 0.04;
-            action = "['LIVE'] call GLT_Trials_fnc_terminalDialogButton;";
-        };
-
-        class LeaderboardButton: RscButton
-        {
-            idc = 1603;
-            text = "Leaderboard";
-            x = 0.41 - (100 * pixelW); y = 0.25;
-            w = 0.16; h = 0.04;
-            action = "['LEADERBOARD'] call GLT_Trials_fnc_terminalDialogButton;";
-        };
-
-        class CloseButton: RscButton
-        {
-            idc = 1604;
-            text = "Close";
-            x = 0.72 + (100 * pixelW); y = 0.25;
-            w = 0.06; h = 0.04;
-            action = "['CLOSE'] call GLT_Trials_fnc_terminalDialogButton;";
-        };
-
-        class PrevPageButton: RscButton
-        {
-            idc = 1605;
-            text = "Prev";
-            x = 0.58 + (100 * pixelW); y = 0.25;
-            w = 0.06; h = 0.04;
-            action = "['PREV'] call GLT_Trials_fnc_terminalDialogButton;";
-        };
-
-        class NextPageButton: RscButton
-        {
-            idc = 1606;
-            text = "Next";
-            x = 0.65 + (100 * pixelW); y = 0.25;
-            w = 0.06; h = 0.04;
-            action = "['NEXT'] call GLT_Trials_fnc_terminalDialogButton;";
-        };
-
-        class PageInfo: RscText
-        {
-            idc = 1102;
-            text = "Page 1 / 1";
-            x = 0.58 + (100 * pixelW); y = 0.295;
-            w = 0.16; h = 0.04;
-            colorText[] = {0.85, 0.85, 0.85, 1};
-            colorBackground[] = {0, 0, 0, 0};
+            x = 0.5 + ((((GLT_TRIALS_TERM_HOLE_L - GLT_TRIALS_TERM_BACKDROP_OUTSET)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_HOLE_T - GLT_TRIALS_TERM_BACKDROP_OUTSET)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = ((GLT_TRIALS_TERM_HOLE_R - GLT_TRIALS_TERM_HOLE_L) + (2 * GLT_TRIALS_TERM_BACKDROP_OUTSET)) * pixelW;
+            h = ((GLT_TRIALS_TERM_HOLE_B - GLT_TRIALS_TERM_HOLE_T) + (2 * GLT_TRIALS_TERM_BACKDROP_OUTSET)) * pixelH;
+            // Selector tablet keeps GLT_TRIALS_UI_PANEL_BG (0.86); terminal PAA is transparent — block world bleed-through.
+            colorBackground[] = { GLT_TRIALS_UI_TERMINAL_PANEL_BG_OPAQUE };
+            show = 1;
         };
 
         class Body: RscStructuredText
         {
             idc = 1101;
             text = "";
-            x = 0.24 - (100 * pixelW); y = 0.31;
-            w = 0.52 + (200 * pixelW); h = 0.47;
+            x = 0.5 + ((((GLT_TRIALS_TERM_HOLE_L + 16)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_HOLE_T + 16 + 44)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = (((GLT_TRIALS_TERM_HOLE_R - 16) - (GLT_TRIALS_TERM_HOLE_L + 16))) * pixelW;
+            h = GLT_TRIALS_TERM_BODY_CONTENT_H_TEX * pixelH;
+            colorText[] = { GLT_TRIALS_UI_TITLE_TXT };
+            colorBackground[] = { GLT_TRIALS_UI_TERMINAL_PANEL_BG_OPAQUE };
+        };
+
+        class TrialSelectList: RscListbox
+        {
+            idc = 1501;
+            x = 0.5 + ((((GLT_TRIALS_TERM_HOLE_L + 16)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_HOLE_T + 16 + 44)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = (((GLT_TRIALS_TERM_HOLE_R - 16) - (GLT_TRIALS_TERM_HOLE_L + 16))) * pixelW;
+            h = GLT_TRIALS_TERM_BODY_CONTENT_H_TEX * pixelH;
+            colorBackground[] = { GLT_TRIALS_UI_TERMINAL_PANEL_BG_OPAQUE };
+            color[] = {0.74, 0.98, 0.80, 1};
+            colorSelect[] = {0.88, 1, 0.91, 1};
+            colorSelect2[] = {0.88, 1, 0.91, 1};
+            colorSelectBackground[] = {0.16, 0.34, 0.24, 0.95};
+            colorSelectBackground2[] = {0.16, 0.34, 0.24, 0.95};
+            colorScrollbar[] = {0, 0, 0, 0};
+            font = "EtelkaMonospacePro";
+            sizeEx = 24 * pixelH;
+            show = 0;
+            onLBSelChanged = "private _idx = _this select 1; if (_idx < 0) exitWith {}; if (missionNamespace getVariable ['GLT_Trials_terminalTrialPickPopulateLock', false]) exitWith {}; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdxLocal', _idx]; ['SELECT_TRIAL'] call GLT_Trials_fnc_terminalDialogButton;";
+        };
+
+        class Title: GLT_Trials_Rsc_TrialUiTitle
+        {
+            idc = 1100;
+            text = "Time Trials Terminal";
+            x = 0.5 + ((((GLT_TRIALS_TERM_HOLE_L + 16)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_HOLE_T + 16)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = (((GLT_TRIALS_TERM_HOLE_R - 16) - (GLT_TRIALS_TERM_HOLE_L + 16))) * pixelW;
+            h = 40 * pixelH;
+        };
+
+        class PageInfo: GLT_Trials_Rsc_TrialUiAccent
+        {
+            idc = 1102;
+            text = "Page 1 / 1";
+            x = 0.5 + ((((GLT_TRIALS_TERM_HOLE_R - 16 - 276)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_HOLE_T + 16)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 276 * pixelW;
+            h = 40 * pixelH;
+            style = 1;
+        };
+
+        class TerminalBezel: RscPicture
+        {
+            idc = 1201;
+            text = "\z\GLT\addons\GLT_Core\ui\screen_bezel_ca.paa";
+            x = 0.5 - (GLT_TRIALS_TERM_ANCHOR_X * pixelW);
+            y = 0.5 - (GLT_TRIALS_TERM_ANCHOR_Y * pixelH);
+            w = GLT_TRIALS_TERM_TEX_W * pixelW;
+            h = GLT_TRIALS_TERM_TEX_H * pixelH;
+        };
+
+        // Hotspots before hint labels so invisible buttons do not paint over text; hints listed last draw on top (clicks still hit buttons first in hit-test order may vary — RscText usually does not eat clicks).
+        class LiveHotspot: GLT_Trials_Rsc_InvisibleHotspot
+        {
+            idc = 1602;
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_ACTIVE - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_BTN_CY - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 61 * pixelW;
+            h = 61 * pixelH;
+            tooltip = "Active runs";
+            action = "['LIVE'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 1;
+        };
+
+        class LeaderboardHotspot: GLT_Trials_Rsc_InvisibleHotspot
+        {
+            idc = 1603;
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_BOARD - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_BTN_CY - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 61 * pixelW;
+            h = 61 * pixelH;
+            tooltip = "Recent runs";
+            action = "['RECENT'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 1;
+        };
+
+        class TrialPickHotspot: GLT_Trials_Rsc_InvisibleHotspot
+        {
+            idc = 1607;
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_TRIALPICK - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_BTN_CY - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 61 * pixelW;
+            h = 61 * pixelH;
+            tooltip = "Leaderboards";
+            action = "['LEADERBOARD'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 1;
+        };
+
+        class CloseHotspot: GLT_Trials_Rsc_InvisibleHotspot
+        {
+            idc = 1604;
+            x = 0.5 + (((1655) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + (((1517) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 93 * pixelW;
+            h = 96 * pixelH;
+            tooltip = "Close";
+            action = "['CLOSE'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 1;
+        };
+
+        class PrevPageHotspot: GLT_Trials_Rsc_InvisibleHotspot
+        {
+            idc = 1605;
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_PREV - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_BTN_CY - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 61 * pixelW;
+            h = 61 * pixelH;
+            tooltip = "Previous page";
+            action = "['PREV'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 1;
+        };
+
+        class NextPageHotspot: GLT_Trials_Rsc_InvisibleHotspot
+        {
+            idc = 1606;
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_NEXT - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_BTN_CY - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 61 * pixelW;
+            h = 61 * pixelH;
+            tooltip = "Next page";
+            action = "['NEXT'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 1;
+        };
+
+        // Strip image labels: shared GLT_TRIALS_TERM_STRIP_LABEL_* in cfgGLT_Trials_RscCommon.hpp; x = BTN_CX minus CX nudge (left-aligned PAA).
+        class TerminalHintActive: RscPicture
+        {
+            idc = 1700;
+            text = "\z\GLT\addons\GLT_Core\ui\label_active.paa";
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_ACTIVE - GLT_TRIALS_TERM_STRIP_LABEL_CX_NUDGE_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((GLT_TRIALS_TERM_STRIP_LABEL_TOP_TEX - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_STRIP_LABEL_PICT_W * pixelW;
+            h = GLT_TRIALS_TERM_STRIP_LABEL_PICT_H * pixelH;
+            color[] = {1, 1, 1, 1};
+        };
+
+        class TerminalHintBoard: RscPicture
+        {
+            idc = 1701;
+            text = "\z\GLT\addons\GLT_Core\ui\label_recent.paa";
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_BOARD - GLT_TRIALS_TERM_STRIP_LABEL_CX_NUDGE_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((GLT_TRIALS_TERM_STRIP_LABEL_TOP_TEX - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_STRIP_LABEL_PICT_W * pixelW;
+            h = GLT_TRIALS_TERM_STRIP_LABEL_PICT_H * pixelH;
+            color[] = {1, 1, 1, 1};
+        };
+
+        class TerminalHintTrialPick: RscPicture
+        {
+            idc = 1704;
+            text = "\z\GLT\addons\GLT_Core\ui\label_leaderboard.paa";
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_TRIALPICK - GLT_TRIALS_TERM_STRIP_LABEL_CX_NUDGE_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((GLT_TRIALS_TERM_STRIP_LABEL_TOP_TEX - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_STRIP_LABEL_PICT_W * pixelW;
+            h = GLT_TRIALS_TERM_STRIP_LABEL_PICT_H * pixelH;
+            color[] = {1, 1, 1, 1};
+        };
+
+        class TerminalHintPrev: RscPicture
+        {
+            idc = 1702;
+            text = "\z\GLT\addons\GLT_Core\ui\label_prev.paa";
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_PREV - GLT_TRIALS_TERM_STRIP_LABEL_CX_NUDGE_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((GLT_TRIALS_TERM_STRIP_LABEL_TOP_TEX - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_STRIP_LABEL_PICT_W * pixelW;
+            h = GLT_TRIALS_TERM_STRIP_LABEL_PICT_H * pixelH;
+            color[] = {1, 1, 1, 1};
+        };
+
+        class TerminalHintNext: RscPicture
+        {
+            idc = 1703;
+            text = "\z\GLT\addons\GLT_Core\ui\label_next.paa";
+            x = 0.5 + ((((GLT_TRIALS_TERM_BTN_CX_NEXT - GLT_TRIALS_TERM_STRIP_LABEL_CX_NUDGE_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((GLT_TRIALS_TERM_STRIP_LABEL_TOP_TEX - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_STRIP_LABEL_PICT_W * pixelW;
+            h = GLT_TRIALS_TERM_STRIP_LABEL_PICT_H * pixelH;
+            color[] = {1, 1, 1, 1};
         };
     };
 };
