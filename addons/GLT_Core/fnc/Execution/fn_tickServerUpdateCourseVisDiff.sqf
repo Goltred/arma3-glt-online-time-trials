@@ -22,7 +22,7 @@ if (!isNil "GLT_Trials_trials" && { (count GLT_Trials_trials) > 0 }) then {
         // while the sibling trial id stays active but was not in the symmetric-diff set.
         private _trialRowExists = {
             params ["_tid"];
-            GLT_Trials_trials findIf { (_x select 0) isEqualTo _tid } >= 0
+            (count (GLT_Trials_trials select { (_x select 0) isEqualTo _tid })) > 0
         };
         private _expanded = +_dirtyTids;
         private _suf = "_glt_inv";

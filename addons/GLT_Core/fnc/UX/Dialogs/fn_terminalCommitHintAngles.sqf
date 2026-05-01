@@ -1,6 +1,6 @@
 /*
     GLT_Trials_fnc_terminalCommitHintAngles
-    Terminal hint labels (1700–1704): rotate ~45°. All are strip pictures and use center pivotY.
+    Terminal hint labels (1700–1705): rotate ~45°. All are strip pictures and use center pivotY.
     Safe to call repeatedly (e.g. after label text updates) to keep rotation persistent.
 
     Params: [_display]
@@ -18,6 +18,6 @@ private _pivotX = 0.5;
     if (!isNull _c) then {
         _c ctrlSetAngle [_angleDeg, _pivotX, 0.5, true];
     };
-} forEach [1700, 1701, 1702, 1703, 1704];
+} forEach [1700, 1701, 1702, 1703, 1704, 1705];
 
 true

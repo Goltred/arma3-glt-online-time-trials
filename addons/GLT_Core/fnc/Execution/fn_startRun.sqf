@@ -38,6 +38,8 @@ if ((count _catMask) isEqualTo 4) then {
     if (!([_heli, _catMask] call GLT_Trials_fnc_vehicleMatchesTrialCategoryMask)) exitWith {-1};
 };
 
+private _segments = _trial select _tcSegments;
+
 // Only allow one active run per pilot.
 if ({ (_x get "pilotUID") isEqualTo _pilotUID } count GLT_Trials_activeRunsPrivate > 0) exitWith {-1};
 
@@ -63,7 +65,6 @@ _run set ["pilotObj", _player];
 _run set ["startTime", -1];
 _run set ["finishNow", -1];
 
-private _segments = _trial select _tcSegments;
 // segmentIndex 0 = first waypoint; startTime stays -1 until segment 0 completes (timer arms then).
 _run set ["segmentIndex", 0];
 _run set ["segmentsCount", count _segments];

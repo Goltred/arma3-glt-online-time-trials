@@ -3,7 +3,7 @@
     Client-side trial selection UI (non-modal display on mission display 46).
     Params: [_vehicle, _eligibleTrials, _activeRow]
         _vehicle: trial vehicle object
-        _eligibleTrials: array of [trialId, trialName]
+        _eligibleTrials: array of [trialId, trialName, hasMandatoryDestroy?, hasOptionalDestroy?] (indices 2–3 optional; from GLT_Trials_trials 11–12)
         _activeRow: optional public HUD row (see tickServer); non-empty => in-trial layout
 */
 
@@ -103,6 +103,7 @@ if (_activeMode) then {
     private _rowHeight = 24 * pixelH;
     private _rowsPerPage = (floor ((_listPos select 3) / (_rowHeight max 0.001))) max 1;
     missionNamespace setVariable ["GLT_Trials_trialMenuRowsPerPage", _rowsPerPage];
+    missionNamespace setVariable ["GLT_Trials_trialMenuLbRowH", _rowHeight];
 
     lbClear _ctrlList;
     private _start = 0;
@@ -113,8 +114,9 @@ if (_activeMode) then {
         private _trialName = _entry select 1;
         private _idx = _ctrlList lbAdd _trialName;
         _ctrlList lbSetData [_idx, _trialId];
-        _ctrlList lbSetTooltip [_idx, format ["%1 — id: %2", _trialName, _trialId]];
+        [_ctrlList, _idx, _trialId, _trialName] call GLT_Trials_fnc_trialMenuStyleListRow;
     };
+    [_disp, _ctrlList] call GLT_Trials_fnc_trialMenuRefreshRowIconOverlays;
     _ctrlList lbSetCurSel -1;
     private _pages = if ((count _eligibleSorted) <= 0) then { 1 } else { ceil ((count _eligibleSorted) / _rowsPerPage) };
     _ctrlPageLabel ctrlSetText format ["Page: %1 / %2", 1, _pages];

@@ -32,7 +32,9 @@ private _eligible = [];
     private _classOk = (count _allowedHelis isEqualTo 0) || (_allowedHelis find _heliType >= 0);
     private _catOk = [_veh, _catMask] call GLT_Trials_fnc_vehicleMatchesTrialCategoryMask;
     if (_classOk && {_catOk}) then {
-        _eligible pushBack [_trialId, _trialName];
+        private _mand = _x param [11, 0];
+        private _opt = _x param [12, 0];
+        _eligible pushBack [_trialId, _trialName, _mand, _opt];
     };
 } forEach GLT_Trials_trials;
 

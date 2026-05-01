@@ -15,7 +15,7 @@
     with hideObject false) or that ring stays visible until local overrides are cleared.
 
     Trial row GLT_Trials_trials index 8 = course object list; index 9 = vehicle category mask; index 10 = reversed-route
-    flag (1 = segment order inverted vs Eden routeIndex on objects; 0 = forward). See registerTrial.
+    flag (1 = segment order inverted vs Eden routeIndex on objects; 0 = forward); 11–12 = destroy flags. See registerTrial.
     Each course object should have GLT_Trials_routeIndex (set
     at register time). Missing routeIndex => left visible (compat with older missions).
 

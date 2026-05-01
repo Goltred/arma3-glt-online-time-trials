@@ -2,7 +2,8 @@
     GLT_Trials_fnc_terminalDialogButton
     Handles tab/close buttons for the terminal Rsc window.
     Params: [_action] where action is:
-      "LIVE", "RECENT", "LEADERBOARD", "PREV", "NEXT", "SELECT_TRIAL", or "CLOSE".
+      "LIVE", "RECENT", "LEADERBOARD", "PREV", "NEXT", "SELECT_TRIAL",
+      "ADMIN", "ADMIN_CLEAR", "ADMIN_CONFIRM_YES", "ADMIN_CONFIRM_NO", or "CLOSE".
     Bottom soft keys are fixed:
       Active -> LIVE
       Recent -> LEADERBOARD/RECENT
@@ -24,7 +25,8 @@ private _page = missionNamespace getVariable ["GLT_Trials_terminalListPage", 0];
 private _lbContext = missionNamespace getVariable ["GLT_Trials_terminalLbContext", "RECENT"];
 private _lbTrialId = missionNamespace getVariable ["GLT_Trials_terminalLbTrialId", ""];
 private _pickIdx = missionNamespace getVariable ["GLT_Trials_terminalTrialPickIdx", 0];
-if !(_act in ["LIVE", "RECENT", "LEADERBOARD", "PREV", "NEXT", "SELECT_TRIAL"]) exitWith {};
+private _isZeus = missionNamespace getVariable ["GLT_Trials_terminalIsZeus", false];
+if !(_act in ["LIVE", "RECENT", "LEADERBOARD", "PREV", "NEXT", "SELECT_TRIAL", "ADMIN", "ADMIN_CLEAR", "ADMIN_CONFIRM_YES", "ADMIN_CONFIRM_NO"]) exitWith {};
 
 private _trialList = [] call GLT_Trials_fnc_terminalBuildTrialList;
 private _trialCount = count _trialList;
@@ -59,6 +61,14 @@ if (_act isEqualTo "LEADERBOARD") then {
     _page = 0;
 };
 
+if (_act isEqualTo "ADMIN") then {
+    if (_isZeus) then {
+        _mode = "LEADERBOARD";
+        _lbContext = "ADMIN";
+        _page = 0;
+    };
+};
+
 if (_act isEqualTo "SELECT_TRIAL") then {
     if ((_mode isEqualTo "LEADERBOARD") && { _lbContext isEqualTo "TRIAL_PICK" } && { _trialCount > 0 }) then {
         private _rowsPerPagePick = ["LEADERBOARD_TRIAL_PICK"] call GLT_Trials_fnc_terminalRowsPerPage;
@@ -72,6 +82,48 @@ if (_act isEqualTo "SELECT_TRIAL") then {
         _lbContext = "PER_TRIAL";
         _page = 0;
         missionNamespace setVariable ["GLT_Trials_terminalTrialPickIdxLocal", -1];
+    };
+};
+
+if (_act isEqualTo "ADMIN_CLEAR") then {
+    if (_isZeus) then {
+        _mode = "LEADERBOARD";
+        _lbContext = "ADMIN_CONFIRM";
+        _page = 0;
+    };
+};
+
+if (_act isEqualTo "ADMIN_CONFIRM_NO") then {
+    if (_isZeus) then {
+        _mode = "LEADERBOARD";
+        _lbContext = "ADMIN";
+        _page = 0;
+    };
+};
+
+if (_act isEqualTo "ADMIN_CONFIRM_YES") then {
+    if (_isZeus) then {
+        if (isMultiplayer && {!isServer}) then {
+            [] remoteExecCall ["GLT_Trials_fnc_clearStoredTrialLeaderboard", 2];
+        } else {
+            [] call GLT_Trials_fnc_clearStoredTrialLeaderboard;
+        };
+        _mode = "LEADERBOARD";
+        _lbContext = "ADMIN_RESULT";
+        _page = 0;
+
+        private _retToken = (missionNamespace getVariable ["GLT_Trials_terminalAdminPendingReturnToken", 0]) + 1;
+        missionNamespace setVariable ["GLT_Trials_terminalAdminPendingReturnToken", _retToken];
+        [_retToken] spawn {
+            params ["_tokenLocal"];
+            uiSleep 5;
+            if (!((missionNamespace getVariable ["GLT_Trials_terminalAdminPendingReturnToken", -1]) isEqualTo _tokenLocal)) exitWith {};
+            if (isNull (findDisplay 88100)) exitWith {};
+            if (!((missionNamespace getVariable ["GLT_Trials_terminalLbContext", "RECENT"]) isEqualTo "ADMIN_RESULT")) exitWith {};
+            missionNamespace setVariable ["GLT_Trials_terminalLbContext", "ADMIN"];
+            missionNamespace setVariable ["GLT_Trials_terminalListPage", 0];
+            [findDisplay 88100] call GLT_Trials_fnc_terminalApplyScreenContent;
+        };
     };
 };
 
@@ -103,6 +155,18 @@ private _rowsCount = if (_mode isEqualTo "LIVE") then {
             _rowsPerPage = ["LEADERBOARD_TRIAL_PICK"] call GLT_Trials_fnc_terminalRowsPerPage;
             _trialCount
         };
+        case "ADMIN": {
+            _rowsPerPage = 1;
+            1
+        };
+        case "ADMIN_CONFIRM": {
+            _rowsPerPage = 1;
+            1
+        };
+        case "ADMIN_RESULT": {
+            _rowsPerPage = 1;
+            1
+        };
         default {
             _lbContext = "RECENT";
             _rowsPerPage = ["LEADERBOARD_RECENT"] call GLT_Trials_fnc_terminalRowsPerPage;
@@ -129,15 +193,15 @@ if ((_mode isEqualTo "LEADERBOARD") && { _lbContext isEqualTo "TRIAL_PICK" } && 
     };
 };
 
+if (_lbContext in ["ADMIN", "ADMIN_CONFIRM", "ADMIN_RESULT"]) then {
+    _page = 0;
+};
+
 missionNamespace setVariable ["GLT_Trials_terminalMode", _mode];
 missionNamespace setVariable ["GLT_Trials_terminalListPage", _page];
 missionNamespace setVariable ["GLT_Trials_terminalLbContext", _lbContext];
 missionNamespace setVariable ["GLT_Trials_terminalLbTrialId", _lbTrialId];
 missionNamespace setVariable ["GLT_Trials_terminalTrialPickIdx", _pickIdx];
-
-private _canPage = _rowsCount > _rowsPerPage;
-_btnPrev ctrlEnable (_canPage && { _page > 0 });
-_btnNext ctrlEnable (_canPage && { _page < (_totalPages - 1) });
 
 private _showTrialList = (_mode isEqualTo "LEADERBOARD") && { _lbContext isEqualTo "TRIAL_PICK" };
 if (!isNull _trialListCtrl) then {
@@ -168,6 +232,6 @@ if (!isNull _trialListCtrl) then {
     };
 };
 
-[_disp, _mode] call GLT_Trials_fnc_terminalApplyModeVisuals;
+[_disp] call GLT_Trials_fnc_terminalApplyScreenContent;
 
 true

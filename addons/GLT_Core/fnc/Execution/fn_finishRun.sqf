@@ -22,12 +22,27 @@ private _startTime = _run get "startTime";
 private _totalTime = _now - _startTime;
 if (_totalTime < 0) then { _totalTime = 0 };
 
-// Real-world date on the server host (mission `date` is scenario fiction, e.g. 1994 on Everon).
+// Real-world date/time on the server host (mission `date` is scenario fiction). ISO-like string sorts lexically by time.
 private _d = systemTime;
-private _year = _d select 0;
-private _month = _d select 1;
+private _pad2 = {
+    params ["_n"];
+    if (_n < 10) then { format ["0%1", _n] } else { str _n };
+};
+private _y = _d select 0;
+private _mo = _d select 1;
 private _day = _d select 2;
-private _dateStamp = format ["%1/%2/%3", _day, _month, _year];
+private _h = _d select 3;
+private _mi = _d select 4;
+private _sec = _d select 5;
+private _dateStamp = format [
+    "%1-%2-%3 %4:%5:%6",
+    _y,
+    [_mo] call _pad2,
+    [_day] call _pad2,
+    [_h] call _pad2,
+    [_mi] call _pad2,
+    [_sec] call _pad2
+];
 
 private _entryRecent = [_trialId, _trialName, _pilotUID, _pilotName, _totalTime, _dateStamp, _runId];
 private _entryAttempt = [_pilotUID, _pilotName, _totalTime, _dateStamp, _runId];

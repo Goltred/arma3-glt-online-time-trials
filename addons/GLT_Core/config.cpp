@@ -139,6 +139,7 @@ class CfgFunctions
             class normalizeHelperLightDims {};
             class numberFromEden {};
             class resolveClientHudRun {};
+            class playerIsZeus {};
             class playerIsTrialVehicleController {};
             class findPublicTrialRowById {};
             class vehicleMotionUiKind {};
@@ -154,7 +155,13 @@ class CfgFunctions
             class terminalDialogButton {};
             class openTerminalView {};
             class terminalApplyModeVisuals {};
+            class terminalApplyScreenContent {};
+            class terminalRequestServerTickSnapshot {};
             class terminalCommitHintAngles {};
+            class trialMenuStyleListRow {};
+            class trialMenuOnLBSelChanged {};
+            class trialMenuRefreshRowIconOverlays {};
+            class trialMenuOnUnloadCleanup {};
         };
 
         class UXHUD
@@ -210,6 +217,7 @@ class CfgFunctions
             file = "\z\GLT\addons\GLT_Core\fnc\Persistence";
             class loadLeaderboard {};
             class saveLeaderboard {};
+            class clearStoredTrialLeaderboard {};
         };
     };
 };
@@ -273,7 +281,7 @@ class RscDisplayGLT_Trials_Selector
     idd = 88000;
     movingEnable = 0;
     enableSimulation = 1;
-    onUnload = "missionNamespace setVariable ['GLT_Trials_trialVehicle', objNull]; missionNamespace setVariable ['GLT_Trials_trialEligible', []]; missionNamespace setVariable ['GLT_Trials_trialMenuActiveRow', []];";
+    onUnload = "[] call GLT_Trials_fnc_trialMenuOnUnloadCleanup;";
 
     class controls
     {
@@ -361,7 +369,7 @@ class RscDisplayGLT_Trials_Selector
             y = (0.5 - (750 * pixelH)) + (500 * pixelH);
             w = 954 * pixelW;
             h = 514 * pixelH;
-            onLBSelChanged = "private _d = findDisplay 88000; if (isNull _d) exitWith {}; private _list = _d displayCtrl 1500; private _lbl = _d displayCtrl 1012; private _idx = _this select 1; private _suppress = missionNamespace getVariable ['GLT_Trials_trialMenuSelToggleLock', false]; private _last = missionNamespace getVariable ['GLT_Trials_trialMenuLastSelIdx', -1]; if (!_suppress && { _idx >= 0 } && { _idx isEqualTo _last }) then { missionNamespace setVariable ['GLT_Trials_trialMenuSelToggleLock', true]; _list lbSetCurSel -1; missionNamespace setVariable ['GLT_Trials_trialMenuSelToggleLock', false]; missionNamespace setVariable ['GLT_Trials_trialMenuLastSelIdx', -1]; _lbl ctrlSetText 'Select a trial'; _lbl ctrlSetTextColor [1, 0.9, 0.25, 1]; } else { missionNamespace setVariable ['GLT_Trials_trialMenuLastSelIdx', _idx]; if (_idx >= 0) then { _lbl ctrlSetText 'Start Trial?'; _lbl ctrlSetTextColor [0.35, 0.95, 0.98, 1]; } else { _lbl ctrlSetText 'Select a trial'; _lbl ctrlSetTextColor [1, 0.9, 0.25, 1]; }; };";
+            onLBSelChanged = "_this call GLT_Trials_fnc_trialMenuOnLBSelChanged;";
             // Let the full-screen backdrop provide the dark panel behind text.
             colorBackground[] = {0, 0, 0, 0};
             color[] = {0.74, 0.98, 0.80, 1};
@@ -447,7 +455,7 @@ class RscDisplayGLT_Trials_Terminal
     idd = 88100;
     movingEnable = 0;
     enableSimulation = 1;
-    onUnload = "GLT_Trials_terminalViewActive = false; missionNamespace setVariable ['GLT_Trials_terminalMode', 'LEADERBOARD']; missionNamespace setVariable ['GLT_Trials_terminalObject', objNull]; missionNamespace setVariable ['GLT_Trials_terminalLbContext', 'RECENT']; missionNamespace setVariable ['GLT_Trials_terminalLbTrialId', '']; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdx', 0]; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdxLocal', -1]; missionNamespace setVariable ['GLT_Trials_terminalTrialPickPopulateLock', false];";
+    onUnload = "GLT_Trials_terminalViewActive = false; missionNamespace setVariable ['GLT_Trials_terminalMode', 'LEADERBOARD']; missionNamespace setVariable ['GLT_Trials_terminalObject', objNull]; missionNamespace setVariable ['GLT_Trials_terminalLbContext', 'RECENT']; missionNamespace setVariable ['GLT_Trials_terminalLbTrialId', '']; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdx', 0]; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdxLocal', -1]; missionNamespace setVariable ['GLT_Trials_terminalTrialPickPopulateLock', false]; missionNamespace setVariable ['GLT_Trials_terminalIsZeus', false]; missionNamespace setVariable ['GLT_Trials_terminalAdminPendingReturnToken', 0]; missionNamespace setVariable ['GLT_Trials_terminalServerTickSnapshot', nil];";
 
     class controls
     {
@@ -494,6 +502,66 @@ class RscDisplayGLT_Trials_Terminal
             sizeEx = 24 * pixelH;
             show = 0;
             onLBSelChanged = "private _idx = _this select 1; if (_idx < 0) exitWith {}; if (missionNamespace getVariable ['GLT_Trials_terminalTrialPickPopulateLock', false]) exitWith {}; missionNamespace setVariable ['GLT_Trials_terminalTrialPickIdxLocal', _idx]; ['SELECT_TRIAL'] call GLT_Trials_fnc_terminalDialogButton;";
+        };
+
+        class AdminClearButton: RscButton
+        {
+            idc = 1610;
+            text = "Clear Stored Data";
+            x = 0.5 + ((((GLT_TRIALS_TERM_ADMIN_BTN_LEFT_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_ADMIN_BTN_ROW1_TOP_TEX)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_ADMIN_BTN_W_WIDE * pixelW;
+            h = GLT_TRIALS_TERM_ADMIN_BTN_H * pixelH;
+            font = "EtelkaMonospacePro";
+            sizeEx = 22 * pixelH;
+            colorBackground[] = { GLT_TRIALS_UI_BTN_GREEN_BG };
+            colorBackgroundActive[] = { GLT_TRIALS_UI_BTN_GREEN_BG_ACTIVE };
+            colorFocused[] = { GLT_TRIALS_UI_BTN_GREEN_BG_FOCUS };
+            colorDisabled[] = { GLT_TRIALS_UI_BTN_GREEN_BG_DISABLED };
+            color[] = { GLT_TRIALS_UI_BTN_GREEN_TEXT };
+            colorActive[] = { GLT_TRIALS_UI_BTN_GREEN_TEXT_ACTIVE };
+            action = "['ADMIN_CLEAR'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 0;
+        };
+
+        class AdminConfirmYesButton: RscButton
+        {
+            idc = 1611;
+            text = "Yes";
+            x = 0.5 + ((((GLT_TRIALS_TERM_ADMIN_BTN_LEFT_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_ADMIN_BTN_ROW1_TOP_TEX)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_ADMIN_BTN_W_COMPACT * pixelW;
+            h = GLT_TRIALS_TERM_ADMIN_BTN_H * pixelH;
+            font = "EtelkaMonospacePro";
+            sizeEx = 22 * pixelH;
+            colorBackground[] = { GLT_TRIALS_UI_BTN_GREEN_BG };
+            colorBackgroundActive[] = { GLT_TRIALS_UI_BTN_GREEN_BG_ACTIVE };
+            colorFocused[] = { GLT_TRIALS_UI_BTN_GREEN_BG_FOCUS };
+            colorDisabled[] = { GLT_TRIALS_UI_BTN_GREEN_BG_DISABLED };
+            color[] = { GLT_TRIALS_UI_BTN_GREEN_TEXT };
+            colorActive[] = { GLT_TRIALS_UI_BTN_GREEN_TEXT_ACTIVE };
+            action = "['ADMIN_CONFIRM_YES'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 0;
+        };
+
+        class AdminConfirmNoButton: RscButton
+        {
+            idc = 1612;
+            text = "No";
+            x = 0.5 + ((((GLT_TRIALS_TERM_ADMIN_BTN_LEFT_TEX + GLT_TRIALS_TERM_ADMIN_BTN_W_COMPACT + GLT_TRIALS_TERM_ADMIN_BTN_GAP_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((GLT_TRIALS_TERM_ADMIN_BTN_ROW1_TOP_TEX)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_ADMIN_BTN_W_COMPACT * pixelW;
+            h = GLT_TRIALS_TERM_ADMIN_BTN_H * pixelH;
+            font = "EtelkaMonospacePro";
+            sizeEx = 22 * pixelH;
+            colorBackground[] = { GLT_TRIALS_UI_BTN_GREEN_BG };
+            colorBackgroundActive[] = { GLT_TRIALS_UI_BTN_GREEN_BG_ACTIVE };
+            colorFocused[] = { GLT_TRIALS_UI_BTN_GREEN_BG_FOCUS };
+            colorDisabled[] = { GLT_TRIALS_UI_BTN_GREEN_BG_DISABLED };
+            color[] = { GLT_TRIALS_UI_BTN_GREEN_TEXT };
+            colorActive[] = { GLT_TRIALS_UI_BTN_GREEN_TEXT_ACTIVE };
+            action = "['ADMIN_CONFIRM_NO'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 0;
         };
 
         class Title: GLT_Trials_Rsc_TrialUiTitle
@@ -564,6 +632,18 @@ class RscDisplayGLT_Trials_Terminal
             show = 1;
         };
 
+        class AdminHotspot: GLT_Trials_Rsc_InvisibleHotspot
+        {
+            idc = 1608;
+            x = 0.5 + ((((1160 - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((((1573 - GLT_TRIALS_TERM_BTN_HALF)) - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = 61 * pixelW;
+            h = 61 * pixelH;
+            tooltip = "Admin";
+            action = "['ADMIN'] call GLT_Trials_fnc_terminalDialogButton;";
+            show = 0;
+        };
+
         class CloseHotspot: GLT_Trials_Rsc_InvisibleHotspot
         {
             idc = 1604;
@@ -632,6 +712,18 @@ class RscDisplayGLT_Trials_Terminal
             w = GLT_TRIALS_TERM_STRIP_LABEL_PICT_W * pixelW;
             h = GLT_TRIALS_TERM_STRIP_LABEL_PICT_H * pixelH;
             color[] = {1, 1, 1, 1};
+        };
+
+        class TerminalHintAdmin: RscPicture
+        {
+            idc = 1705;
+            text = "\z\GLT\addons\GLT_Core\ui\label_admin.paa";
+            x = 0.5 + ((((1160 - GLT_TRIALS_TERM_STRIP_LABEL_CX_NUDGE_TEX)) - GLT_TRIALS_TERM_ANCHOR_X) * pixelW);
+            y = 0.5 + ((GLT_TRIALS_TERM_STRIP_LABEL_TOP_TEX - GLT_TRIALS_TERM_ANCHOR_Y) * pixelH);
+            w = GLT_TRIALS_TERM_STRIP_LABEL_PICT_W * pixelW;
+            h = GLT_TRIALS_TERM_STRIP_LABEL_PICT_H * pixelH;
+            color[] = {1, 1, 1, 1};
+            show = 0;
         };
 
         class TerminalHintPrev: RscPicture

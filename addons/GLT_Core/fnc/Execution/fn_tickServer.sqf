@@ -6,7 +6,22 @@
 
 params ["_now"];
 if (!isServer) exitWith {};
-if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false]) && { (count GLT_Trials_activeRunsPrivate) isEqualTo 0 }) exitWith { true };
+
+private _tickStartDiag = diag_tickTime;
+GLT_Trials_serverTickCount = GLT_Trials_serverTickCount + 1;
+
+if (isNil "GLT_Trials_serverTickPrevStartDiag") then {
+    GLT_Trials_serverTickFirstDiagTime = _tickStartDiag;
+    GLT_Trials_serverTickLastIntervalSec = 0;
+} else {
+    GLT_Trials_serverTickLastIntervalSec = _tickStartDiag - GLT_Trials_serverTickPrevStartDiag;
+};
+GLT_Trials_serverTickPrevStartDiag = _tickStartDiag;
+
+if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false]) && { (count GLT_Trials_activeRunsPrivate) isEqualTo 0 }) exitWith {
+    GLT_Trials_serverTickLastExecDurSec = diag_tickTime - _tickStartDiag;
+    true
+};
 
 if (isNil "GLT_Trials_lastBroadcastTime") then {
     GLT_Trials_lastBroadcastTime = 0;
@@ -57,4 +72,5 @@ if ((count _runEndSignals) > 0) then {
 
 [] call GLT_Trials_fnc_tickServerUpdateCourseVisDiff;
 
+GLT_Trials_serverTickLastExecDurSec = diag_tickTime - _tickStartDiag;
 true

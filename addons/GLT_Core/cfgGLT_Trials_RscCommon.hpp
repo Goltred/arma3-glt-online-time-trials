@@ -42,3 +42,17 @@
 // Subtract from BTN_CX_* for control left edge (same units as layout texels). Increase to move labels left (first letter toward button center for left-aligned art).
 #define GLT_TRIALS_TERM_STRIP_LABEL_CX_NUDGE_TEX 28
 #define GLT_TRIALS_TERM_STRIP_LABEL_TOP_TEX ((GLT_TRIALS_TERM_HOLE_B - 16 - GLT_TRIALS_TERM_STRIP_LABEL_BOTTOM_INSET - GLT_TRIALS_TERM_STRIP_LABEL_PICT_H))
+// Admin terminal RscButtons: left edge aligns with Body inner margin; rows sit below info lines.
+#define GLT_TRIALS_TERM_ADMIN_BTN_LEFT_TEX (GLT_TRIALS_TERM_HOLE_L + 16)
+#define GLT_TRIALS_TERM_ADMIN_BTN_W_WIDE 360
+#define GLT_TRIALS_TERM_ADMIN_BTN_W_COMPACT 148
+#define GLT_TRIALS_TERM_ADMIN_BTN_H 48
+#define GLT_TRIALS_TERM_ADMIN_BTN_GAP_TEX 12
+#define GLT_TRIALS_TERM_ADMIN_BTN_ROW1_TOP_TEX (GLT_TRIALS_TERM_HOLE_T + 16 + 44 + 144)
+// Button chrome (green panel; readable on terminal black)
+#define GLT_TRIALS_UI_BTN_GREEN_BG 0.10, 0.28, 0.16, 0.95
+#define GLT_TRIALS_UI_BTN_GREEN_BG_ACTIVE 0.14, 0.42, 0.24, 1
+#define GLT_TRIALS_UI_BTN_GREEN_BG_FOCUS 0.12, 0.36, 0.20, 1
+#define GLT_TRIALS_UI_BTN_GREEN_BG_DISABLED 0.05, 0.10, 0.06, 0.55
+#define GLT_TRIALS_UI_BTN_GREEN_TEXT 0.88, 0.98, 0.90, 1
+#define GLT_TRIALS_UI_BTN_GREEN_TEXT_ACTIVE 1, 1, 1, 1

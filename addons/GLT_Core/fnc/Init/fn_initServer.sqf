@@ -6,7 +6,7 @@
 if (!isServer) exitWith {};
 
 // Server authoritative containers
-GLT_Trials_trials = [];                   // public trial list: vehicleCategoryMask at index 9; reversed-route flag at index 10 (see registerTrial)
+GLT_Trials_trials = [];                   // public trial list: mask idx 9; reversed idx 10; mandatory/optional destroy idx 11–12 (registerTrial)
 GLT_Trials_categoryMaskByTrialId = createHashMap; // trialId -> mask; broadcast for reliable client filtering (see resolveTrialCategoryMask)
 GLT_Trials_trialsById = createHashMap;   // internal trial configs by id
 GLT_Trials_activeRunsPrivate = [];       // internal run hashmaps
@@ -23,6 +23,8 @@ GLT_Trials_recentRunsDirty = false;
 GLT_Trials_courseVisLastActiveTids = [];
 // True only when at least one trial is registered; clients and loops use this to fast-disable functionality.
 GLT_Trials_trialsAvailable = false;
+// Diagnostic tick metrics (fn_tickServer); terminal admin snapshot reads these.
+GLT_Trials_serverTickCount = 0;
 
 // Persistence config
 GLT_Trials_persistenceMode = 0;         // 0 = no persistence, 1 = profileNamespace

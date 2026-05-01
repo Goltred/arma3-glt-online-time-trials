@@ -63,9 +63,10 @@ private _renderPage = {
             private _trialName = _entry select 1;
             private _idx = _list lbAdd _trialName;
             _list lbSetData [_idx, _trialId];
-            _list lbSetTooltip [_idx, format ["%1 — id: %2", _trialName, _trialId]];
+            [_list, _idx, _trialId, _trialName] call GLT_Trials_fnc_trialMenuStyleListRow;
         };
     };
+    [_dispLocal, _list] call GLT_Trials_fnc_trialMenuRefreshRowIconOverlays;
     _list lbSetCurSel -1;
     missionNamespace setVariable ["GLT_Trials_trialMenuLastSelIdx", -1];
     private _hint = _dispLocal displayCtrl 1012;

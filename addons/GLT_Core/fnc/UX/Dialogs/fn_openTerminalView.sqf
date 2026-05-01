@@ -26,7 +26,10 @@ missionNamespace setVariable ["GLT_Trials_terminalLbTrialId", ""];
 missionNamespace setVariable ["GLT_Trials_terminalTrialPickIdx", 0];
 missionNamespace setVariable ["GLT_Trials_terminalTrialPickIdxLocal", -1];
 missionNamespace setVariable ["GLT_Trials_terminalTrialPickPopulateLock", false];
+missionNamespace setVariable ["GLT_Trials_terminalIsZeus", [player] call GLT_Trials_fnc_playerIsZeus];
+missionNamespace setVariable ["GLT_Trials_terminalAdminPendingReturnToken", 0];
 missionNamespace setVariable ["GLT_Trials_terminalObject", _terminal];
+missionNamespace setVariable ["GLT_Trials_terminalServerTickSnapshot", [-1, -1]];
 GLT_Trials_terminalViewActive = true;
 hintSilent "";
 
@@ -35,8 +38,17 @@ createDialog "RscDisplayGLT_Trials_Terminal";
 private _disp = findDisplay 88100;
 if (isNull _disp) exitWith { GLT_Trials_terminalViewActive = false; false };
 
+if (isServer) then {
+    private _cnt = if (isNil "GLT_Trials_serverTickCount") then { 0 } else { GLT_Trials_serverTickCount };
+    private _first = if (isNil "GLT_Trials_serverTickFirstDiagTime") then { -1 } else { GLT_Trials_serverTickFirstDiagTime };
+    private _gap = if (isNil "GLT_Trials_serverTickLastIntervalSec") then { 0 } else { GLT_Trials_serverTickLastIntervalSec };
+    private _dur = if (isNil "GLT_Trials_serverTickLastExecDurSec") then { 0 } else { GLT_Trials_serverTickLastExecDurSec };
+    missionNamespace setVariable ["GLT_Trials_terminalServerTickSnapshot", [_cnt, _first, _gap, _dur]];
+} else {
+    [player] remoteExecCall ["GLT_Trials_fnc_terminalRequestServerTickSnapshot", 2];
+};
+
 [_modeUpper] call GLT_Trials_fnc_terminalDialogButton;
-[_disp, missionNamespace getVariable ["GLT_Trials_terminalMode", "LEADERBOARD"]] call GLT_Trials_fnc_terminalApplyModeVisuals;
 
 [_disp] spawn {
     params ["_dOpen"];
@@ -59,22 +71,7 @@ if (isNull _disp) exitWith { GLT_Trials_terminalViewActive = false; false };
         && { !isNull findDisplay 88100 }
     } do {
         private _dispLocal = findDisplay 88100;
-        private _modeLocal = missionNamespace getVariable ["GLT_Trials_terminalMode", "LEADERBOARD"];
-        private _content = [_modeLocal] call GLT_Trials_fnc_updateTerminalScreens;
-        private _title = _content select 0;
-        private _body = _content select 1;
-        private _page = _content select 2;
-        private _totalPages = _content select 3;
-
-        (_dispLocal displayCtrl 1100) ctrlSetText _title;
-        (_dispLocal displayCtrl 1101) ctrlSetStructuredText parseText _body;
-        (_dispLocal displayCtrl 1102) ctrlSetText format ["Page %1 / %2", _page + 1, _totalPages];
-        private _btnPrev = _dispLocal displayCtrl 1605;
-        private _btnNext = _dispLocal displayCtrl 1606;
-        private _canPage = _totalPages > 1;
-        _btnPrev ctrlEnable (_canPage && { _page > 0 });
-        _btnNext ctrlEnable (_canPage && { _page < (_totalPages - 1) });
-        [_dispLocal, _modeLocal] call GLT_Trials_fnc_terminalApplyModeVisuals;
+        [_dispLocal] call GLT_Trials_fnc_terminalApplyScreenContent;
         uiSleep 0.2;
     };
 

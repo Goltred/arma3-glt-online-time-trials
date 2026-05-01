@@ -1,13 +1,13 @@
 /*
     GLT_Trials_fnc_registerTrial
     Scans Eden-placed Trial Definition objects (GLT_Trials_TrialMeta) and objects synchronized to each one, then builds:
-      - GLT_Trials_trials (public array for clients)
+      - GLT_Trials_trials (public array for clients; indices 11–12 = mandatory/optional destroy flags)
       - GLT_Trials_trialsById (internal map): trialId -> trialConfig
 
     Workflow: set Trial Id on the Trial Definition, sync all segment waypoints to that object (Eden connector), set
     Segment Index on each segment for order. After sorting by segmentIndex, the first segment is run entry (timer arms
     when segment 0 completes). Optional Eden flag Offer reversed route adds a second trial id `<Trial Id>_glt_inv` with
-    display name `<Trial Name> (R)` and reversed segment order (public row index 10 = 1). Trial Definition props are deleted after scan.
+    display name `<Trial Name> (R)` and reversed segment order (public row index 10 = 1; 11–12 same destroy flags as base trial). Trial Definition props are deleted after scan.
 */
 
 if (!isServer) exitWith {};
@@ -253,6 +253,9 @@ GLT_Trials_trials = [];
         _routeIdxSeg = _routeIdxSeg + 1;
     } forEach _segments;
 
+    private _hasMandatoryDestroy = if ((_segments findIf { (_x select 0) in ["DESTROY_TARGET", "DESTROY_INFANTRY"] }) < 0) then { 0 } else { 1 };
+    private _hasOptionalDestroy = if (((count _optionalDestroyRows) > 0) || { (count _optionalDestroyInfRows) > 0 }) then { 1 } else { 0 };
+
     GLT_Trials_trials pushBack [
         _trialId,
         _trialName,
@@ -264,7 +267,9 @@ GLT_Trials_trials = [];
         _mapRoute,
         _courseObjs,
         _vehicleCategoryMask,
-        0
+        0,
+        _hasMandatoryDestroy,
+        _hasOptionalDestroy
     ];
 
     private _invTid = _trialId + "_glt_inv";
@@ -390,7 +395,9 @@ GLT_Trials_trials = [];
                 _mapRouteInv,
                 _courseObjs,
                 _vehicleCategoryMask,
-                1
+                1,
+                _hasMandatoryDestroy,
+                _hasOptionalDestroy
             ];
         };
     };
