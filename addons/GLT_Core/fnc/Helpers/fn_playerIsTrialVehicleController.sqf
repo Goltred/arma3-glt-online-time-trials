@@ -15,4 +15,5 @@ if (vehicle _unit != _veh) exitWith { false };
 if (driver _veh == _unit) exitWith { true };
 if (!isNull (driver _veh)) exitWith { false };
 
-_unit canMoveInDriver _veh
+// Free driver slot (vanilla); there is no canMoveInDriver SQF command — bogus name caused "Missing ;" parse errors.
+(_veh emptyPositions "Driver") > 0

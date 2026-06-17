@@ -7,7 +7,8 @@
     Workflow: set Trial Id on the Trial Definition, sync all segment waypoints to that object (Eden connector), set
     Segment Index on each segment for order. After sorting by segmentIndex, the first segment is run entry (timer arms
     when segment 0 completes). Optional Eden flag Offer reversed route adds a second trial id `<Trial Id>_glt_inv` with
-    display name `<Trial Name> (R)` and reversed segment order (public row index 10 = 1; 11–12 same destroy flags as base trial). Trial Definition props are deleted after scan.
+    display name `<Trial Name> (R)` and reversed segment order (public row index 10 = 1; 11–12 same destroy flags as base trial).
+    Consecutive sling pickup + deliver in forward order swap roles on the inverted trial (drop zone becomes pickup spawn, pickup helper zone becomes deliver geometry). Trial Definition props are deleted after scan.
 */
 
 if (!isServer) exitWith {};
@@ -284,6 +285,7 @@ GLT_Trials_trials = [];
             private _trialNameInv = _trialName + " (R)";
             private _segmentsInv = +_segments;
             reverse _segmentsInv;
+            [_segments, _segmentsInv] call GLT_Trials_fnc_applyInvertedSlingSegmentSwap;
 
             private _firstSeg = _segmentsInv select 0;
             private _anchorObj = [_firstSeg, _courseObjs] call GLT_Trials_fnc_resolveSegmentCourseObject;
@@ -297,16 +299,43 @@ GLT_Trials_trials = [];
             private _startTouchPadding = 0;
             private _startOBBHalfExtents = [1, 1, 1];
 
-            switch (_fst) do {
+            private _fstKind = _fst;
+            private _slKind = [_firstSeg] call GLT_Trials_fnc_segmentSlingLogicalHudType;
+            if (_slKind isNotEqualTo "") then {
+                _fstKind = _slKind;
+            };
+            switch (_fstKind) do {
                 case "CROSS_GATE": { _startRadius = _firstSeg select 6; };
                 case "HOVER_POINT": { _startRadius = _firstSeg select 3; };
                 case "LAND_POINT": { _startRadius = _firstSeg select 3; };
                 case "SLING_PICKUP": { _startRadius = 25; };
-                case "SLING_DELIVER_CIRCLE": { _startRadius = _firstSeg select 3; };
+                case "SLING_DELIVER_CIRCLE": {
+                    if (
+                        (_firstSeg select 0) isEqualTo "SLING_PICKUP"
+                        && { (count _firstSeg) > 6 }
+                        && { (_firstSeg select 4) isEqualTo "INV_DELIVER" }
+                        && { (_firstSeg select 5) isEqualTo "CIRCLE" }
+                    ) then {
+                        _startRadius = _firstSeg select 6;
+                    } else {
+                        _startRadius = _firstSeg select 3;
+                    };
+                };
                 case "SLING_DELIVER_RECT": {
-                    private _hw = _firstSeg select 5;
-                    private _hl = _firstSeg select 6;
-                    _startRadius = (_hw max _hl) max 15;
+                    if (
+                        (_firstSeg select 0) isEqualTo "SLING_PICKUP"
+                        && { (count _firstSeg) > 9 }
+                        && { (_firstSeg select 4) isEqualTo "INV_DELIVER" }
+                        && { (_firstSeg select 5) isEqualTo "RECT" }
+                    ) then {
+                        private _hwR = _firstSeg select 8;
+                        private _hlR = _firstSeg select 9;
+                        _startRadius = (_hwR max _hlR) max 15;
+                    } else {
+                        private _hw = _firstSeg select 5;
+                        private _hl = _firstSeg select 6;
+                        _startRadius = (_hw max _hl) max 15;
+                    };
                 };
                 case "DESTROY_TARGET";
                 case "DESTROY_INFANTRY": { _startRadius = 80; };
@@ -381,7 +410,11 @@ GLT_Trials_trials = [];
             private _firstWaypointPosWorldInv = (_segmentsInv select 0) select 2;
             private _mapRouteInv = [];
             {
-                _mapRouteInv pushBack [_x select 0, +(_x select 2)];
+                private _mk = [_x] call GLT_Trials_fnc_segmentSlingLogicalHudType;
+                if (_mk isEqualTo "") then {
+                    _mk = _x select 0;
+                };
+                _mapRouteInv pushBack [_mk, +(_x select 2)];
             } forEach _segmentsInv;
 
             GLT_Trials_trials pushBack [

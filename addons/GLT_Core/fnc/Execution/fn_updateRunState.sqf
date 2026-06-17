@@ -49,6 +49,8 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
     private _seg = _segments select _segmentIndex;
     private _segType = _seg select 0;
 
+    [_run, _segments, _segmentIndex] call GLT_Trials_fnc_runSlingCargoOnSegmentEnter;
+
     private _segmentCompleted = false;
     private _segmentCompletedAt = _now;
 
@@ -125,14 +127,30 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
         };
 
         case "SLING_PICKUP": {
-            // ["SLING_PICKUP", idx, posASL, cargoClass]
-            [_run, _seg] call GLT_Trials_fnc_ensureSlingPickupCargo;
-            private _cargo = _run get "slingCargoObj";
-            if (isNil "_cargo") then { _cargo = objNull };
-            if (!isNull _cargo) then {
-                private _sl = getSlingLoad _heli;
-                if (!isNull _sl && {_sl == _cargo}) then {
-                    _segmentCompleted = true;
+            // ["SLING_PICKUP", idx, posASL, cargoClass] — or INV_DELIVER tail: logical deliver at pickup helper pos.
+            private _delShape = [_seg] call GLT_Trials_fnc_segmentSlingDeliverShapeFromInvPickupRow;
+            if ((count _delShape) > 0) then {
+                private _cargo = _run get "slingCargoObj";
+                if (isNil "_cargo") then { _cargo = objNull };
+                if (!isNull _cargo) then {
+                    private _posC = getPosWorld _cargo;
+                    private _inZone = [_posC, _delShape] call GLT_Trials_fnc_pointInSlingDeliveryZone;
+                    private _sl = getSlingLoad _heli;
+                    private _onHook = (!isNull _sl && {_sl == _cargo}) || {
+                        (_cargo getVariable ["GLT_Trials_cargoRopesAttached", 0] > 0)
+                    };
+                    if (_inZone && {!_onHook}) then {
+                        _segmentCompleted = true;
+                    };
+                };
+            } else {
+                private _cargo = _run get "slingCargoObj";
+                if (isNil "_cargo") then { _cargo = objNull };
+                if (!isNull _cargo) then {
+                    private _sl = getSlingLoad _heli;
+                    if (!isNull _sl && {_sl == _cargo}) then {
+                        _segmentCompleted = true;
+                    };
                 };
             };
         };
@@ -229,18 +247,31 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
         case "SLING_DELIVER_RECT": {
             // Circle: ["SLING_DELIVER_CIRCLE", idx, posASL, radius]
             // Rect:   ["SLING_DELIVER_RECT", idx, posASL, axisR, axisF, halfW, halfL, dimFar, dimClose]
-            // Complete when trial cargo is in zone on the ground (not on this heli's sling).
-            private _cargo = _run get "slingCargoObj";
-            if (isNil "_cargo") then { _cargo = objNull };
-            if (!isNull _cargo) then {
-                private _posC = getPosWorld _cargo;
-                private _inZone = [_posC, _seg] call GLT_Trials_fnc_pointInSlingDeliveryZone;
-                private _sl = getSlingLoad _heli;
-                private _onHook = (!isNull _sl && {_sl == _cargo}) || {
-                    (_cargo getVariable ["GLT_Trials_cargoRopesAttached", 0] > 0)
+            // Optional INV_PICKUP tail: logical pickup at deliver helper (reversed-route sling swap).
+            private _pickSeg = [_seg] call GLT_Trials_fnc_segmentSlingPickupSegFromInvDeliverRow;
+            if ((count _pickSeg) > 0) then {
+                private _cargo = _run get "slingCargoObj";
+                if (isNil "_cargo") then { _cargo = objNull };
+                if (!isNull _cargo) then {
+                    private _sl = getSlingLoad _heli;
+                    if (!isNull _sl && {_sl == _cargo}) then {
+                        _segmentCompleted = true;
+                    };
                 };
-                if (_inZone && {!_onHook}) then {
-                    _segmentCompleted = true;
+            } else {
+                // Complete when trial cargo is in zone on the ground (not on this heli's sling).
+                private _cargo = _run get "slingCargoObj";
+                if (isNil "_cargo") then { _cargo = objNull };
+                if (!isNull _cargo) then {
+                    private _posC = getPosWorld _cargo;
+                    private _inZone = [_posC, _seg] call GLT_Trials_fnc_pointInSlingDeliveryZone;
+                    private _sl = getSlingLoad _heli;
+                    private _onHook = (!isNull _sl && {_sl == _cargo}) || {
+                        (_cargo getVariable ["GLT_Trials_cargoRopesAttached", 0] > 0)
+                    };
+                    if (_inZone && {!_onHook}) then {
+                        _segmentCompleted = true;
+                    };
                 };
             };
         };
@@ -249,8 +280,47 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
     // Move to next segment on completion, or finish when the last waypoint (last segment) is complete.
     // Timer arms when segment 0 completes (startTime was -1 at run accept).
     if (_segmentCompleted) then {
+        private _slingLegDelivered = false;
+        if (_segType in ["SLING_DELIVER_CIRCLE", "SLING_DELIVER_RECT"]) then {
+            if ((count ([_seg] call GLT_Trials_fnc_segmentSlingPickupSegFromInvDeliverRow)) isEqualTo 0) then {
+                _slingLegDelivered = true;
+            };
+        };
+        if (_segType isEqualTo "SLING_PICKUP") then {
+            if ((count ([_seg] call GLT_Trials_fnc_segmentSlingDeliverShapeFromInvPickupRow)) > 0) then {
+                _slingLegDelivered = true;
+            };
+        };
+        if (_slingLegDelivered) then {
+            [_run] call GLT_Trials_fnc_cleanupSlingCargo;
+        };
+
         if ((_run get "startTime") < 0 && { _segmentIndex isEqualTo 0 }) then {
             _run set ["startTime", _segmentCompletedAt];
+            // Optional destroy (veh + inf): defer from startRun until timer arms (first waypoint done).
+            if !(_run getOrDefault ["optionalDestroySpawned", false]) then {
+                _run set ["optionalDestroySpawned", true];
+                private _pilot = _run getOrDefault ["pilotObj", objNull];
+                private _optRows = _run getOrDefault ["optionalDestroyRowsPending", []];
+                private _optInfRows = _run getOrDefault ["optionalDestroyInfRowsPending", []];
+                private _optionalSpawned = [];
+                {
+                    private _spawned = [_x, _pilot] call GLT_Trials_fnc_spawnDestroyTarget;
+                    if (!isNull _spawned) then {
+                        _optionalSpawned pushBack _spawned;
+                    };
+                } forEach _optRows;
+                _run set ["destroyOptionalObjs", _optionalSpawned];
+                private _optionalSpawnedInf = [];
+                {
+                    private _spawnedInf = [_x, _pilot] call GLT_Trials_fnc_spawnDestroyInfantry;
+                    private _grpInf = _spawnedInf param [1, grpNull];
+                    if (!isNull _grpInf) then {
+                        _optionalSpawnedInf pushBack _grpInf;
+                    };
+                } forEach _optInfRows;
+                _run set ["destroyInfOptionalGrps", _optionalSpawnedInf];
+            };
         };
         if (_segmentIndex >= ((count _segments) - 1)) then {
             _run set ["didFinish", true];
@@ -261,6 +331,7 @@ if (_segmentIndex < 0 || { _segmentIndex >= count _segments }) then {
             _run set ["hoverStartTime", -1];
             _run set ["landStayStartTime", -1];
             _run set ["slingStayStartTime", -1];
+            [_run, _segments, _run get "segmentIndex"] call GLT_Trials_fnc_runSlingCargoOnSegmentEnter;
         };
     };
 };

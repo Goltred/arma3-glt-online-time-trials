@@ -67,7 +67,7 @@ if (_activeMode) then {
     if (_elapsed < 0) then { _elapsed = 0; };
     private _elapsedStr = [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs;
     private _body = format [
-        "<t size='1' color='#00e5ff'>%1</t><br/><t size='0.85' color='#d0d0d0'>%2</t><br/><t size='0.9' color='#e8e8e8'>Elapsed: %3</t>",
+        "<t size='0.85' color='#00e5ff'>%1</t><br/><t size='0.85' color='#d0d0d0'>%2</t><br/><t size='0.85' color='#e8e8e8'>Elapsed: %3</t>",
         _trialName,
         _segmentDesc,
         _elapsedStr
@@ -100,7 +100,8 @@ if (_activeMode) then {
     missionNamespace setVariable ["GLT_Trials_trialMenuLastSelIdx", -1];
     missionNamespace setVariable ["GLT_Trials_trialMenuSelToggleLock", false];
     private _listPos = ctrlPosition _ctrlList;
-    private _rowHeight = 24 * pixelH;
+    // Keep in sync with TrialList sizeEx in config.cpp (GLT_TRIALS_TERM_LISTBOX_SIZEEX).
+    private _rowHeight = 25 * pixelH;
     private _rowsPerPage = (floor ((_listPos select 3) / (_rowHeight max 0.001))) max 1;
     missionNamespace setVariable ["GLT_Trials_trialMenuRowsPerPage", _rowsPerPage];
     missionNamespace setVariable ["GLT_Trials_trialMenuLbRowH", _rowHeight];

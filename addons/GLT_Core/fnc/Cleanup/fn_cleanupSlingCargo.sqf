@@ -12,5 +12,6 @@ if (!isNull (_run getOrDefault ["slingCargoObj", objNull])) then {
     deleteVehicle (_run getOrDefault ["slingCargoObj", objNull]);
 };
 _run set ["slingCargoObj", nil];
+_run set ["slingCargoLegIdx", -1];
 
 true

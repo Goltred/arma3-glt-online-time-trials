@@ -7,11 +7,11 @@
 */
 
 params ["_mode"];
-if (!hasInterface) exitWith { ["Time Trials Terminal", "<t size='0.9'>Client unavailable.</t>", 0, 1] };
+if (!hasInterface) exitWith { ["Time Trials Terminal", "<t size='0.85'>Client unavailable.</t>", 0, 1] };
 
-if (isNil "GLT_Trials_activeRunsPublic") exitWith { ["Time Trials Terminal", "<t size='0.9'>Waiting for server data...</t>", 0, 1] };
-if (isNil "GLT_Trials_recentRunsPublic") exitWith { ["Time Trials Terminal", "<t size='0.9'>Waiting for server data...</t>", 0, 1] };
-if (isNil "GLT_Trials_perTrialRunsPublic") exitWith { ["Time Trials Terminal", "<t size='0.9'>Waiting for leaderboard data...</t>", 0, 1] };
+if (isNil "GLT_Trials_activeRunsPublic") exitWith { ["Time Trials Terminal", "<t size='0.85'>Waiting for server data...</t>", 0, 1] };
+if (isNil "GLT_Trials_recentRunsPublic") exitWith { ["Time Trials Terminal", "<t size='0.85'>Waiting for server data...</t>", 0, 1] };
+if (isNil "GLT_Trials_perTrialRunsPublic") exitWith { ["Time Trials Terminal", "<t size='0.85'>Waiting for leaderboard data...</t>", 0, 1] };
 
 private _modeUpper = toUpper _mode;
 private _title = "Time Trials Terminal";
@@ -25,7 +25,7 @@ switch (_modeUpper) do {
         _title = "Time Trials - Live Trials";
         private _runs = GLT_Trials_activeRunsPublic;
         if ((count _runs) isEqualTo 0) then {
-            _body = "<t size='0.9' color='#cccccc'>No active trials.</t>";
+            _body = "<t size='0.85' color='#cccccc'>No active trials.</t>";
             _page = 0;
             _totalPages = 1;
         } else {
@@ -45,7 +45,7 @@ switch (_modeUpper) do {
                 private _elapsed = _run select 7;
 
                 _body = _body + format [
-                    "<t size='0.88' color='#ffffff'>%1 - %2</t><br/><t size='0.8' color='#9ad9ff'>%3 - %4</t><br/><t size='0.8' color='#cfcfcf'>%5 (%6)</t><br/><br/>",
+                    "<t size='0.85' color='#ffffff'>%1 - %2</t><br/><t size='0.85' color='#9ad9ff'>%3 - %4</t><br/><t size='0.85' color='#cfcfcf'>%5 (%6)</t><br/><br/>",
                     _heliCallsign,
                     _pilotName,
                     _grid,
@@ -83,7 +83,7 @@ switch (_modeUpper) do {
                 _title = "Time Trials - Select Trial";
                 private _rows = _trialList;
                 if ((count _rows) isEqualTo 0) then {
-                    _body = "<t size='0.9' color='#cccccc'>No trials registered.</t>";
+                    _body = "<t size='0.85' color='#cccccc'>No trials registered.</t>";
                     _page = 0;
                     _totalPages = 1;
                 } else {
@@ -110,16 +110,23 @@ switch (_modeUpper) do {
 
                 private _rows = GLT_Trials_perTrialRunsPublic getOrDefault [_trialId, []];
                 if ((count _rows) isEqualTo 0) then {
-                    _body = "<t size='0.9' color='#cccccc'>No attempts recorded for this trial.</t>";
+                    _body = "<t size='0.85' color='#cccccc'>No attempts recorded for this trial.</t>";
                     _page = 0;
                     _totalPages = 1;
                 } else {
                     private _rowsPerPage = ["LEADERBOARD_PER_TRIAL"] call GLT_Trials_fnc_terminalRowsPerPage;
-                    _totalPages = ceil ((count _rows) / _rowsPerPage);
+                    if (_rowsPerPage < 1) then { _rowsPerPage = 1; };
+                    private _nRows = count _rows;
+                    _totalPages = ceil (_nRows / _rowsPerPage);
                     if (_totalPages < 1) then { _totalPages = 1; };
                     if (_page >= _totalPages) then { _page = _totalPages - 1; };
                     private _start = _page * _rowsPerPage;
-                    private _endExclusive = (_start + _rowsPerPage) min (count _rows);
+                    private _endExclusive = (_start + _rowsPerPage) min _nRows;
+                    if (_nRows > 0 && { _endExclusive <= _start }) then {
+                        _page = 0;
+                        _start = 0;
+                        _endExclusive = (_rowsPerPage min _nRows);
+                    };
                     for "_i" from _start to (_endExclusive - 1) do {
                         private _entry = _rows select _i;
                         private _pilotName = _entry select 1;
@@ -141,17 +148,24 @@ switch (_modeUpper) do {
                 _title = "Time Trials - Recent";
                 private _rows = GLT_Trials_recentRunsPublic;
                 if ((count _rows) isEqualTo 0) then {
-                    _body = "<t size='0.9' color='#cccccc'>No completed runs yet.</t>";
+                    _body = "<t size='0.85' color='#cccccc'>No completed runs yet.</t>";
                     _page = 0;
                     _totalPages = 1;
                 } else {
                     private _rowsSorted = [+_rows, [], { _x select 5 }, "DESCEND"] call BIS_fnc_sortBy;
                     private _rowsPerPage = ["LEADERBOARD_RECENT"] call GLT_Trials_fnc_terminalRowsPerPage;
-                    _totalPages = ceil ((count _rowsSorted) / _rowsPerPage);
+                    if (_rowsPerPage < 1) then { _rowsPerPage = 1; };
+                    private _nSorted = count _rowsSorted;
+                    _totalPages = ceil (_nSorted / _rowsPerPage);
                     if (_totalPages < 1) then { _totalPages = 1; };
                     if (_page >= _totalPages) then { _page = _totalPages - 1; };
                     private _start = _page * _rowsPerPage;
-                    private _endExclusive = (_start + _rowsPerPage) min (count _rowsSorted);
+                    private _endExclusive = (_start + _rowsPerPage) min _nSorted;
+                    if (_nSorted > 0 && { _endExclusive <= _start }) then {
+                        _page = 0;
+                        _start = 0;
+                        _endExclusive = (_rowsPerPage min _nSorted);
+                    };
                     for "_i" from _start to (_endExclusive - 1) do {
                         private _entry = _rowsSorted select _i;
                         private _trialName = _entry select 1;
@@ -211,7 +225,7 @@ switch (_modeUpper) do {
                     };
                 };
                 _body = format [
-                    "<t size='0.9' color='#ffd36e'>Stored leaderboard entries: %1</t><br/><t size='0.85' color='#cfefff'>Registered trials: %2</t><br/>%3",
+                    "<t size='0.85' color='#ffd36e'>Stored leaderboard entries: %1</t><br/><t size='0.85' color='#cfefff'>Registered trials: %2</t><br/>%3",
                     _entryCount,
                     _trialRegCount,
                     _tickLine
@@ -222,14 +236,14 @@ switch (_modeUpper) do {
 
             case "ADMIN_CONFIRM": {
                 _title = "Time Trials - Admin";
-                _body = "<t size='0.95' color='#ffb0a0'>This will clear ALL stored trials data. Are you sure?</t>";
+                _body = "<t size='0.85' color='#ffb0a0'>This will clear ALL stored trials data. Are you sure?</t>";
                 _page = 0;
                 _totalPages = 1;
             };
 
             case "ADMIN_RESULT": {
                 _title = "Time Trials - Admin";
-                _body = "<t size='0.95' color='#9cff9c'>Data cleared!</t>";
+                _body = "<t size='0.85' color='#9cff9c'>Data cleared!</t>";
                 _page = 0;
                 _totalPages = 1;
             };
@@ -237,7 +251,7 @@ switch (_modeUpper) do {
             default {
                 missionNamespace setVariable ["GLT_Trials_terminalLbContext", "RECENT"];
                 _title = "Time Trials - Recent";
-                _body = "<t size='0.9' color='#cccccc'>No completed runs yet.</t>";
+                _body = "<t size='0.85' color='#cccccc'>No completed runs yet.</t>";
                 _page = 0;
                 _totalPages = 1;
             };
@@ -245,7 +259,7 @@ switch (_modeUpper) do {
     };
 
     default {
-        _body = "<t size='0.9' color='#ff8888'>Unknown terminal mode.</t>";
+        _body = "<t size='0.85' color='#ff8888'>Unknown terminal mode.</t>";
         _page = 0;
         _totalPages = 1;
     };

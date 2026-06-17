@@ -39,14 +39,23 @@ if ((count _resolvedRow) > 0) then {
             hintSilent "";
         };
         if (GLT_Trials_clientHudShown && { GLT_Trials_clientHudSpectator }) then {
+            private _pendingFinishBanner = false;
+            if (!isNil "GLT_Trials_lastSeenRunRow" && {!isNil "GLT_Trials_finishHudUntil"}) then {
+                _pendingFinishBanner = (count GLT_Trials_lastSeenRunRow) > 0 && { GLT_Trials_finishHudUntil > time };
+            };
             private _dropSpectator = false;
             if (_onFoot) then {
-                _dropSpectator = true;
+                _dropSpectator = !_pendingFinishBanner;
             } else {
-                // In a vehicle: tolerate brief empty activeRunsPublic between server broadcasts (~0.25s).
-                GLT_Trials_spectatorResolveMissFrames = GLT_Trials_spectatorResolveMissFrames + 1;
-                if (GLT_Trials_spectatorResolveMissFrames > 45) then {
-                    _dropSpectator = true;
+                if (_pendingFinishBanner) then {
+                    GLT_Trials_spectatorResolveMissFrames = 0;
+                    _dropSpectator = false;
+                } else {
+                    // In a vehicle: tolerate brief empty activeRunsPublic between server broadcasts (~0.25s).
+                    GLT_Trials_spectatorResolveMissFrames = GLT_Trials_spectatorResolveMissFrames + 1;
+                    if (GLT_Trials_spectatorResolveMissFrames > 45) then {
+                        _dropSpectator = true;
+                    };
                 };
             };
             if (_dropSpectator) then {
@@ -56,20 +65,26 @@ if ((count _resolvedRow) > 0) then {
         // Pilot HUD can go stale the same way if resolve rules change or PV lags; mirror spectator tolerance.
         if (GLT_Trials_clientHudShown && { !(GLT_Trials_clientHudSpectator) }) then {
             private _dropPilot = false;
+            // Finish / discard banner: same gate as updateBaseScreens (lastSeenRunRow + finishHudUntil).
+            private _pendingFinishBanner = false;
+            if (!isNil "GLT_Trials_lastSeenRunRow" && {!isNil "GLT_Trials_finishHudUntil"}) then {
+                _pendingFinishBanner = (count GLT_Trials_lastSeenRunRow) > 0 && { GLT_Trials_finishHudUntil > time };
+            };
             if (_onFoot) then {
                 // Leaving the vehicle clears the public run row immediately (resolveClientHudRun requires
-                // the pilot to still be in the trial vehicle). Do not wipe HUD here while the finish /
-                // discard banner window is active — otherwise updateBaseScreens never runs and the discard
-                // hint is cleared in the same frame before it can be shown.
-                private _pendingFinishBanner = false;
-                if (!isNil "GLT_Trials_lastSeenRunRow" && {!isNil "GLT_Trials_finishHudUntil"}) then {
-                    _pendingFinishBanner = (count GLT_Trials_lastSeenRunRow) > 0 && { GLT_Trials_finishHudUntil > time };
-                };
+                // the pilot to still be in the trial vehicle). Do not wipe HUD while the finish banner is active.
                 _dropPilot = !_pendingFinishBanner;
             } else {
-                GLT_Trials_spectatorResolveMissFrames = GLT_Trials_spectatorResolveMissFrames + 1;
-                if (GLT_Trials_spectatorResolveMissFrames > 45) then {
-                    _dropPilot = true;
+                // Still in vehicle but server row is gone (run ended): tolerate empty resolve briefly — do not
+                // use the short miss counter alone or the final-time hint disappears in ~45 Draw3D frames.
+                if (_pendingFinishBanner) then {
+                    GLT_Trials_spectatorResolveMissFrames = 0;
+                    _dropPilot = false;
+                } else {
+                    GLT_Trials_spectatorResolveMissFrames = GLT_Trials_spectatorResolveMissFrames + 1;
+                    if (GLT_Trials_spectatorResolveMissFrames > 45) then {
+                        _dropPilot = true;
+                    };
                 };
             };
             if (_dropPilot) then {

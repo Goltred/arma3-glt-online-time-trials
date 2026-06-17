@@ -5,6 +5,11 @@
 
 params ["_posWorld", "_seg"];
 
+private _del = [_seg] call GLT_Trials_fnc_segmentSlingDeliverShapeFromInvPickupRow;
+if ((count _del) > 0) exitWith {
+    [_posWorld, _del] call GLT_Trials_fnc_pointInSlingDeliveryZone
+};
+
 private _t = _seg select 0;
 if (_t isEqualTo "SLING_DELIVER_CIRCLE") exitWith {
     private _c = _seg select 2;

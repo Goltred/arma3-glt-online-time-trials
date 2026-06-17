@@ -1,6 +1,8 @@
 /*
     GLT_Trials_fnc_spawnDestroyTarget
     Server: spawn a destroy target vehicle and optional crew.
+    Crew uses only driver / commander / gunner / fullCrew turret paths (no cargo). When crew exists, sets
+    GLT_Trials_destroyTargetCrewGrp on the vehicle so cleanup can delete dismounted units too.
     Params: [_cfgRow, _pilotObj]
       _cfgRow: [segIdx, posASL, vehClass, spawnDriver(0/1), spawnGunners(0/1), side(0..3), displayName, markerObj, skill(0..1)]
     _pilotObj: pilot unit (optional); crew is revealed / targets pilot vehicle when present.
@@ -56,6 +58,7 @@ _veh setVariable ["GLT_Trials_destroyTarget", true, true];
 _veh setVariable ["GLT_Trials_destroySegIdx", _segIdx, true];
 
 private _grp = grpNull;
+private _spawnedCrewN = 0;
 if ((_spawnDriver > 0) || {_spawnGunners > 0}) then {
     private _side = switch (_sideN) do {
         case 1: { west };
@@ -73,22 +76,25 @@ if ((_spawnDriver > 0) || {_spawnGunners > 0}) then {
     private _crewSeats = fullCrew [_veh, "", true];
     {
         _x params ["_seatUnit", "_role", "_cargoIdx", "_turretPath"];
+        private _roleL = toLower _role;
+        // Only combat seats — never cargo / passengers or unknown FFV-cargo roles.
+        if !(_roleL in ["driver", "commander", "gunner", "turret"]) then { continue };
         private _want = false;
-        if (_role isEqualTo "driver") then {
+        if (_roleL isEqualTo "driver") then {
             _want = (_spawnDriver > 0);
         } else {
             if (
-                (_role isEqualTo "gunner")
-                || { _role isEqualTo "commander" }
-                || { _role isEqualTo "turret" }
+                (_roleL isEqualTo "commander")
+                || { _roleL isEqualTo "gunner" }
+                || { _roleL isEqualTo "turret" }
             ) then {
                 _want = (_spawnGunners > 0);
             };
         };
         if (_want) then {
-            private _unit = _grp createUnit [_unitClass, _pos, [], 0, "NONE"];
+            private _unit = _grp createUnit [_unitClass, ASLToAGL _pos, [], 0, "NONE"];
             if (!isNull _unit) then {
-                switch (_role) do {
+                switch (_roleL) do {
                     case "driver": { _unit moveInDriver _veh; };
                     case "commander": { _unit moveInCommander _veh; };
                     case "gunner": { _unit moveInGunner _veh; };
@@ -112,9 +118,15 @@ if ((_spawnDriver > 0) || {_spawnGunners > 0}) then {
             };
         };
     } forEach _crewSeats;
-    if ((count units _grp) < 1) then {
-        deleteGroup _grp;
-        _grp = grpNull;
+    if (!isNull _grp) then {
+        _spawnedCrewN = count units _grp;
+        if (_spawnedCrewN < 1) then {
+            deleteGroup _grp;
+            _grp = grpNull;
+        } else {
+            // cleanupDestroyTargets: delete this group’s units even after dismount (deleteVehicleCrew is not enough).
+            _veh setVariable ["GLT_Trials_destroyTargetCrewGrp", _grp, false];
+        };
     };
 };
 
@@ -136,5 +148,9 @@ if (!isNull _grp && {(count units _grp) > 0}) then {
         } forEach units _grp;
     };
 };
+
+// isDestroyTargetComplete: strict "crew cleared" only when Eden asked for crew and at least one unit spawned.
+_veh setVariable ["GLT_Trials_destroyTargetWantCrew", (_spawnDriver > 0) || (_spawnGunners > 0), true];
+_veh setVariable ["GLT_Trials_destroyTargetSpawnedCrewCount", _spawnedCrewN, true];
 
 _veh

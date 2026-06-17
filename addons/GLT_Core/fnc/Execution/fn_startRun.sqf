@@ -73,12 +73,14 @@ _run set ["hoverStartTime", -1];
 _run set ["landStayStartTime", -1];
 _run set ["slingStayStartTime", -1];
 _run set ["endStayStartTime", -1];
-_run set ["slingPickupSpawned", false];
 _run set ["slingCargoObj", nil];
+_run set ["slingCargoLegIdx", -1];
+_run set ["slingCargoSegEntered", -1];
 _run set ["destroyMandatoryObjs", []];
 _run set ["destroyOptionalObjs", []];
 _run set ["destroyInfMandatoryGrps", []];
 _run set ["destroyInfOptionalGrps", []];
+_run set ["optionalDestroySpawned", false];
 _run set ["destroyCurrentObj", objNull];
 _run set ["destroyCurrentGroup", grpNull];
 
@@ -88,29 +90,15 @@ _run set ["lastTickNow", time];
 // tickServer uses this to decide whether to record leaderboard.
 _run set ["didFinish", false];
 
+// Optional destroy rows spawn after segment 0 completes (timer arms) — see fn_updateRunState.
 private _optionalDestroyRows = _trial param [_tcOptionalDestroyRows, []];
-private _optionalSpawned = [];
-{
-    private _spawned = [_x, _player] call GLT_Trials_fnc_spawnDestroyTarget;
-    if (!isNull _spawned) then {
-        _optionalSpawned pushBack _spawned;
-    };
-} forEach _optionalDestroyRows;
-_run set ["destroyOptionalObjs", _optionalSpawned];
-
 private _optionalDestroyInfRows = _trial param [_tcOptionalDestroyInfRows, []];
-private _optionalSpawnedInf = [];
-{
-    private _spawnedInf = [_x, _player] call GLT_Trials_fnc_spawnDestroyInfantry;
-    private _grpInf = _spawnedInf param [1, grpNull];
-    if (!isNull _grpInf) then {
-        _optionalSpawnedInf pushBack _grpInf;
-    };
-} forEach _optionalDestroyInfRows;
-_run set ["destroyInfOptionalGrps", _optionalSpawnedInf];
+_run set ["optionalDestroyRowsPending", +_optionalDestroyRows];
+_run set ["optionalDestroyInfRowsPending", +_optionalDestroyInfRows];
 
 GLT_Trials_activeRunsPrivate pushBack _run;
 [_run] call GLT_Trials_fnc_installTrialRunGetOutEh;
+[_run, _segments, 0] call GLT_Trials_fnc_runSlingCargoOnSegmentEnter;
 
 // Publish active run row immediately; tick loop can be up to ~0.1s behind Draw3D on clients.
 [time] call GLT_Trials_fnc_tickServer;

@@ -20,7 +20,7 @@ private _n = lbSize _list;
 if (_n <= 0) exitWith {};
 
 private _lp = ctrlPosition _list;
-private _rowH = missionNamespace getVariable ["GLT_Trials_trialMenuLbRowH", 24 * pixelH];
+private _rowH = missionNamespace getVariable ["GLT_Trials_trialMenuLbRowH", 25 * pixelH];
 private _margin = 4 * pixelW;
 private _gap = 2 * pixelW;
 private _iw = 18 * pixelW;

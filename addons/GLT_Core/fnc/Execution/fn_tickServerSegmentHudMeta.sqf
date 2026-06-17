@@ -14,6 +14,10 @@ private _segmentType = "";
 if (_segIdx < count _segments) then {
     private _seg = _segments select _segIdx;
     _segmentType = _seg select 0;
+    private _slLog = [_seg] call GLT_Trials_fnc_segmentSlingLogicalHudType;
+    if (_slLog isNotEqualTo "") then {
+        _segmentType = _slLog;
+    };
     _segmentPos = _seg select 2;
     private _uiKind = [(_run getOrDefault ["heli", objNull])] call GLT_Trials_fnc_vehicleMotionUiKind;
     private _altSuffix = "";

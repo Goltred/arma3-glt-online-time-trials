@@ -17,8 +17,9 @@ _opt = if (_opt > 0) then { 1 } else { 0 };
 _list lbSetPicture [_lbIdx, ""];
 _list lbSetPictureRight [_lbIdx, ""];
 
-private _colNormal = [0.74, 0.98, 0.80, 1];
-private _colSel = [0.88, 1, 0.91, 1];
+// Match terminal trial picker (88100): white row text; selection still reads on green row tint from config.
+private _colNormal = [1, 1, 1, 1];
+private _colSel = [1, 1, 1, 1];
 
 _list lbSetColor [_lbIdx, _colNormal];
 _list lbSetSelectColor [_lbIdx, _colSel];

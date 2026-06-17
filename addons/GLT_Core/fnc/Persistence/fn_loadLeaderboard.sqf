@@ -19,33 +19,36 @@ switch (_backend) do {
         private _varName = format ["GLT_Trials_leaderboard_%1", _key];
         private _data = profileNamespace getVariable [_varName, []];
         // trialId -> HashMap(pilotUID -> rows). Skips non-[k,v] rows so createHashMapFromArray never errors.
+        // HashMap keys must be HashMapKey types (not HashMap); malformed profile rows can put a HashMap in slot 0 — skip those.
         private _hydrateByTrialFromPairs = {
             params [["_rawPairs", []]];
             if (typeName _rawPairs isNotEqualTo "ARRAY") then { _rawPairs = []; };
-            private _out = createHashMap;
+            private _pairsOut = [];
             {
                 if (_x isEqualType [] && { (count _x) >= 2 }) then {
                     private _trialId = _x select 0;
-                    private _pilotBlob = _x select 1;
-                    private _pilotHm = createHashMap;
-                    if (_pilotBlob isEqualType createHashMap) then {
-                        _pilotHm = _pilotBlob;
-                    } else {
-                        if (_pilotBlob isEqualType []) then {
-                            private _pp = [];
-                            {
-                                private _pr = _x;
-                                if (_pr isEqualType [] && { (count _pr) == 2 }) then {
-                                    _pp pushBack _pr;
-                                };
-                            } forEach _pilotBlob;
-                            _pilotHm = if ((count _pp) > 0) then { createHashMapFromArray _pp } else { createHashMap };
+                    if !(_trialId isEqualType createHashMap) then {
+                        private _pilotBlob = _x select 1;
+                        private _pilotHm = createHashMap;
+                        if (_pilotBlob isEqualType createHashMap) then {
+                            _pilotHm = _pilotBlob;
+                        } else {
+                            if (_pilotBlob isEqualType []) then {
+                                private _pp = [];
+                                {
+                                    private _pr = _x;
+                                    if (_pr isEqualType [] && { (count _pr) == 2 }) then {
+                                        _pp pushBack _pr;
+                                    };
+                                } forEach _pilotBlob;
+                                _pilotHm = if ((count _pp) > 0) then { createHashMapFromArray _pp } else { createHashMap };
+                            };
                         };
+                        _pairsOut pushBack [_trialId, _pilotHm];
                     };
-                    _out set [_trialId, _pilotHm];
                 };
             } forEach _rawPairs;
-            _out
+            createHashMapFromArray _pairsOut
         };
         // Preferred v2 shape: [2, recentRows, byTrialPairs]
         if (_data isEqualType [] && { (count _data) >= 3 } && { (_data select 0) isEqualTo 2 }) then {

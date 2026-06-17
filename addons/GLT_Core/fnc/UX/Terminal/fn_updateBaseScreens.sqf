@@ -131,7 +131,8 @@ if ((count _myRun) isEqualTo 0) then {
     GLT_Trials_clientRunSyncStarted = -1;
     GLT_Trials_lastSeenRunRow = +_myRun;
     GLT_Trials_lastSeenRunAt = _now;
-    GLT_Trials_finishHudUntil = _now + 15;
+    // After the run row disappears, Draw3D still shows final time until this time (see fn_drawFrame finish banner).
+    GLT_Trials_finishHudUntil = _now + 10;
 
     private _trialName = _myRun param [5, ""];
     private _segmentDesc = _myRun param [6, ""];

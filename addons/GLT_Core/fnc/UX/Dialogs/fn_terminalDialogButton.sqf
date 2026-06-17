@@ -130,10 +130,6 @@ if (_act isEqualTo "ADMIN_CONFIRM_YES") then {
 private _disp = findDisplay 88100;
 if (isNull _disp) exitWith {};
 
-private _btnPrev = _disp displayCtrl 1605;
-private _btnNext = _disp displayCtrl 1606;
-private _trialListCtrl = _disp displayCtrl 1501;
-
 private _rowsPerPage = ["LIVE"] call GLT_Trials_fnc_terminalRowsPerPage;
 private _rowsCount = if (_mode isEqualTo "LIVE") then {
     if (isNil "GLT_Trials_activeRunsPublic") then { 0 } else { count GLT_Trials_activeRunsPublic };
@@ -202,35 +198,6 @@ missionNamespace setVariable ["GLT_Trials_terminalListPage", _page];
 missionNamespace setVariable ["GLT_Trials_terminalLbContext", _lbContext];
 missionNamespace setVariable ["GLT_Trials_terminalLbTrialId", _lbTrialId];
 missionNamespace setVariable ["GLT_Trials_terminalTrialPickIdx", _pickIdx];
-
-private _showTrialList = (_mode isEqualTo "LEADERBOARD") && { _lbContext isEqualTo "TRIAL_PICK" };
-if (!isNull _trialListCtrl) then {
-    _trialListCtrl ctrlShow _showTrialList;
-    _trialListCtrl ctrlEnable _showTrialList;
-    if (_showTrialList) then {
-        lbClear _trialListCtrl;
-        private _rowsPerPagePick = ["LEADERBOARD_TRIAL_PICK"] call GLT_Trials_fnc_terminalRowsPerPage;
-        if (_rowsPerPagePick < 1) then { _rowsPerPagePick = 1; };
-        private _start = _page * _rowsPerPagePick;
-        private _endExclusive = (_start + _rowsPerPagePick) min _trialCount;
-        missionNamespace setVariable ["GLT_Trials_terminalTrialPickPopulateLock", true];
-        for "_i" from _start to (_endExclusive - 1) do {
-            private _row = _trialList select _i;
-            private _name = _row select 1;
-            private _trialId = _row select 0;
-            private _idx = _trialListCtrl lbAdd _name;
-            _trialListCtrl lbSetData [_idx, _trialId];
-        };
-        private _selLocal = _pickIdx - _start;
-        if (_selLocal < 0) then { _selLocal = 0; };
-        if (_selLocal < (_endExclusive - _start)) then {
-            _trialListCtrl lbSetCurSel _selLocal;
-        } else {
-            _trialListCtrl lbSetCurSel -1;
-        };
-        missionNamespace setVariable ["GLT_Trials_terminalTrialPickPopulateLock", false];
-    };
-};
 
 [_disp] call GLT_Trials_fnc_terminalApplyScreenContent;
 
