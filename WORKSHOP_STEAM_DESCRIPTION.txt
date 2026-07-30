@@ -23,7 +23,7 @@ Trial Definition objects are editor helpers and are removed at mission start —
 [h2]Players[/h2]
 [list]
 [*]Get in an [b]eligible vehicle[/b] as [b]driver/pilot[/b].
-[*][b]Shift + T[/b] (CBA: “Time Trials - Select Trial”) → pick trial → [b]OK[/b].
+[*][b]Ctrl + Shift + O[/b] (CBA: “Time Trials - Select Trial”) → pick trial → [b]OK[/b].
 [*]Near a [b]Terminal[/b]: scroll action [b]Time Trials Terminal[/b] for live runs / leaderboard.
 [/list]
 

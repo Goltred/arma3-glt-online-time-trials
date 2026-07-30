@@ -1,7 +1,7 @@
 /*
     GLT_Trials_fnc_playerIsTrialVehicleController
     Params: [_unit, _veh]
-    Returns true if _unit may act as the trial vehicle operator for this mod (Shift+T menu,
+    Returns true if _unit may act as the trial vehicle operator for this mod (Ctrl+Shift+O menu,
     start/cancel run, server run tick): they are the driver, or the driver seat is empty
     and they are in _veh and can move into the driver seat (e.g. helicopter copilot).
 */

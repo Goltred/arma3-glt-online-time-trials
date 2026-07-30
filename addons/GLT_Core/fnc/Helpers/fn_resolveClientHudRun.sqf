@@ -5,13 +5,32 @@
     Row index 22 = trial vehicle netId (see fn_tickServer), when present and matching.
     Also treats crew as "in run" when the trial pilot is the driver of vehicle player (covers
     netId mismatches / empty row[22]).
+
+    Cached once per diag_frameNo so Draw3D helpers (smoke/lights/3D window/HUD) do not
+    rescan activeRunsPublic many times in the same frame.
 */
 
 if (!hasInterface) exitWith {[]};
-if (isNil "GLT_Trials_activeRunsPublic") exitWith {[]};
+
+private _frame = diag_frameNo;
+if (
+    !isNil "GLT_Trials_hudResolveCacheFrame"
+    && { GLT_Trials_hudResolveCacheFrame isEqualTo _frame }
+) exitWith {
+    missionNamespace getVariable ["GLT_Trials_hudResolveCacheRow", []]
+};
+
+private _cacheRow = {
+    params ["_row"];
+    GLT_Trials_hudResolveCacheFrame = diag_frameNo;
+    GLT_Trials_hudResolveCacheRow = _row;
+    _row
+};
+
+if (isNil "GLT_Trials_activeRunsPublic") exitWith { [[]] call _cacheRow };
 
 private _list = GLT_Trials_activeRunsPublic;
-if ((count _list) isEqualTo 0) exitWith {[]};
+if ((count _list) isEqualTo 0) exitWith { [[]] call _cacheRow };
 
 private _myUID = getPlayerUID player;
 private _veh = vehicle player;
@@ -54,18 +73,18 @@ if (_rid >= 0) then {
         parseNumber (str (_x select 0)) isEqualTo _rid
         && { [_x, _myUID, _vn] call _rowViewable }
     };
-    if ((count _byRun) > 0) exitWith { _byRun select 0 };
+    if ((count _byRun) > 0) exitWith { [_byRun select 0] call _cacheRow };
 };
 
 private _byPilot = _list select { (_x select 1) isEqualTo _myUID && { [_x, _myUID, _vn] call _rowViewable } };
-if ((count _byPilot) > 0) exitWith { _byPilot select 0 };
+if ((count _byPilot) > 0) exitWith { [_byPilot select 0] call _cacheRow };
 
 if (_vn isNotEqualTo "") then {
     private _byHeli = _list select {
         private _h = _x param [22, ""];
         _h isNotEqualTo "" && { _h isEqualTo _vn }
     };
-    if ((count _byHeli) > 0) exitWith { _byHeli select 0 };
+    if ((count _byHeli) > 0) exitWith { [_byHeli select 0] call _cacheRow };
 };
 
 // Crew fallback: active run whose pilot UID is our vehicle's driver (no netId on row required).
@@ -82,6 +101,6 @@ if (_veh isNotEqualTo player) then {
         };
     };
 };
-if ((count _crewRow) > 0) exitWith { _crewRow };
+if ((count _crewRow) > 0) exitWith { [_crewRow] call _cacheRow };
 
-[]
+[[]] call _cacheRow

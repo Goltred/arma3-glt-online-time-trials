@@ -27,5 +27,6 @@ if (!isNil "GLT_Trials_trials") then {
 missionNamespace setVariable ["GLT_Trials_course3dWindowObjs", []];
 missionNamespace setVariable ["GLT_Trials_course3dOtherTrialObjs", []];
 missionNamespace setVariable ["GLT_Trials_course3dCache", []];
+missionNamespace setVariable ["GLT_Trials_course3dAppliedSig", nil];
 
 true

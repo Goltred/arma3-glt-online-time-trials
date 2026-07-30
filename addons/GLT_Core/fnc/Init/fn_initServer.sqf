@@ -115,6 +115,7 @@ publicVariable "GLT_Trials_persistenceBackend";
 
 // GLT_Trials_trials is broadcast from GLT_Trials_fnc_registerTrial once the scan completes.
 publicVariable "GLT_Trials_activeRunsPublic";
+GLT_Trials_activeRunsPublicLastPv = +GLT_Trials_activeRunsPublic;
 publicVariable "GLT_Trials_runEndBroadcast";
 publicVariable "GLT_Trials_recentRunsPublic";
 publicVariable "GLT_Trials_perTrialRunsPublic";

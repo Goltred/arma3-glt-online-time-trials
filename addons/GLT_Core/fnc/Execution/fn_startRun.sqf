@@ -112,6 +112,7 @@ GLT_Trials_activeRunsPrivate pushBack _run;
 // Publish active run row immediately; tick loop can be up to ~0.1s behind Draw3D on clients.
 [time] call GLT_Trials_fnc_tickServer;
 publicVariable "GLT_Trials_activeRunsPublic";
+GLT_Trials_activeRunsPublicLastPv = +GLT_Trials_activeRunsPublic;
 
 _runId
 

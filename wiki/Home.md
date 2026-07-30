@@ -99,7 +99,7 @@ Eligibility uses **both** the optional classname list and the category mask (whe
 ## How players start a trial
 
 1. Enter an **eligible** vehicle as the **driver / pilot**, **or** sit in that vehicle while the **driver seat is empty** and your role can take driver (e.g. many helicopter copilots).
-2. Press **`Shift + T`** (CBA: **Time Trials - Select Trial**). The trial menu opens as a **non-blocking overlay** (you can still move and look around).
+2. Press **`Ctrl + Shift + O`** (CBA: **Time Trials - Select Trial**). The trial menu opens as a **non-blocking overlay** (you can still move and look around).
 3. Pick a trial from the list (**OK** confirms). Long lists use **pagination**; row **tooltips** call out trials with mandatory destroy segments (**Weapons Required**) or optional destroy obstacles (**Enemy Spotted!**).
 4. While a run is active, the same key opens an **active run** layout (**Stop Trial?**) instead of the picker.
 
@@ -112,7 +112,7 @@ If the menu is empty: wait for server sync; confirm you count as the trial vehic
 
 ## User Tablet
 
-When pressing SHIFT+T, the user table will open up, offering the controls to browse trials, start it and cancel them.
+When pressing Ctrl+Shift+O, the user tablet will open up, offering the controls to browse trials, start it and cancel them.
 
 ### Overview
 

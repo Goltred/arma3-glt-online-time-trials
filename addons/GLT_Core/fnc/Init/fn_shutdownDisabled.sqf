@@ -18,6 +18,7 @@ if (_n > 0) then {
 GLT_Trials_activeRunsPrivate = [];
 GLT_Trials_activeRunsPublic = [];
 publicVariable "GLT_Trials_activeRunsPublic";
+GLT_Trials_activeRunsPublicLastPv = [];
 
 // Ensure courses are hidden with no active runs (abort already syncs; this covers zero-run disable).
 [] call GLT_Trials_fnc_syncCourseObjectVisibilityFull;
