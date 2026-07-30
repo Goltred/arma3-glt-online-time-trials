@@ -37,4 +37,9 @@ class Attributes
     {
         property = "GLT_Trials_catShip_TrialMeta_Property";
     };
+
+    class GLT_Trials_allowInvertedRoute: GLT_Trials_Base_AllowInvertedRoute
+    {
+        property = "GLT_Trials_allowInvertedRoute_TrialMeta_Property";
+    };
 };

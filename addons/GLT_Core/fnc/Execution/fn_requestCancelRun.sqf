@@ -1,6 +1,6 @@
 /*
     GLT_Trials_fnc_requestCancelRun
-    Server: driver requests to cancel their active trial run.
+    Server: trial vehicle operator requests to cancel their active trial run.
     Params: [_player]
 */
 
@@ -18,10 +18,14 @@ if (_idx < 0) exitWith {};
 private _run = GLT_Trials_activeRunsPrivate select _idx;
 private _heli = _run get "heli";
 if (isNull _heli) exitWith {};
-if (vehicle _player isNotEqualTo _heli) exitWith {};
-if (driver _heli isNotEqualTo _player) exitWith {};
+// Allow cancel from on foot / after dismount — UID match is enough (pilot owns this run row).
 
 _run set ["pilotCancelRequested", true];
+["CANCEL requested runId=%1 trialId=%2 pilotUID=%3 (menu/terminal)",
+    _run getOrDefault ["runId", -1],
+    _run getOrDefault ["trialId", ""],
+    _uid
+] call GLT_Trials_fnc_debugLog;
 [time] call GLT_Trials_fnc_tickServer;
 
 true

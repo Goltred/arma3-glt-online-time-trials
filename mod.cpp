@@ -1,4 +1,5 @@
 name = "Online Time Trials";
+version = "1.1.0";
 author = "Goltred";
 picture = "mod_art\picture1024_ca.paa";
 logoSmall = "mod_art\icon64_ca.paa";

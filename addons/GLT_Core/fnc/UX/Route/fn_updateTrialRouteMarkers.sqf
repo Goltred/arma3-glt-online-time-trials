@@ -51,7 +51,7 @@ if (_activeIndex >= _n) then { _activeIndex = _n - 1 };
         };
 
         // Map labels: _i is 0-based segment index (same as server segmentIndex / HUD wpIndex); labels are 1-based in segmentWaypointLabel.
-        private _text = [_kind, _i] call GLT_Trials_fnc_segmentWaypointLabel;
+        private _text = [_kind, _i, _pos] call GLT_Trials_fnc_segmentWaypointLabel;
         _mName setMarkerTextLocal _text;
     };
 } forEach _route;

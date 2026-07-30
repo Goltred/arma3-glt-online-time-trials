@@ -14,17 +14,40 @@ private _segmentType = "";
 if (_segIdx < count _segments) then {
     private _seg = _segments select _segIdx;
     _segmentType = _seg select 0;
+    private _slLog = [_seg] call GLT_Trials_fnc_segmentSlingLogicalHudType;
+    if (_slLog isNotEqualTo "") then {
+        _segmentType = _slLog;
+    };
     _segmentPos = _seg select 2;
+    private _uiKind = [(_run getOrDefault ["heli", objNull])] call GLT_Trials_fnc_vehicleMotionUiKind;
+    private _altSuffix = "";
+    // AGL in main segment line only for cross gates; hover altitude is shown in client hover-zone hints.
+    if ((_segmentType isEqualTo "CROSS_GATE") && { (_segmentPos isEqualType []) && { (count _segmentPos) >= 3 } }) then {
+        private _altAgl = round (((ASLToAGL _segmentPos) select 2) max 0);
+        _altSuffix = format [" (%1m AGL)", _altAgl];
+    };
 
     switch (_segmentType) do {
         case "CROSS_GATE": {
-            _segmentDesc = format ["Fly through gate %1", _segIdx + 1];
+            _segmentDesc = switch (_uiKind) do {
+                case "GROUND": { format ["Drive through gate %1%2", _segIdx + 1, _altSuffix] };
+                case "SHIP": { format ["Pass through gate %1%2", _segIdx + 1, _altSuffix] };
+                default { format ["Fly through gate %1%2", _segIdx + 1, _altSuffix] };
+            };
         };
         case "HOVER_POINT": {
-            _segmentDesc = format ["Hover above %1", _segIdx + 1];
+            _segmentDesc = switch (_uiKind) do {
+                case "GROUND": { format ["Stop at point %1", _segIdx + 1] };
+                case "SHIP": { format ["Hold at point %1", _segIdx + 1] };
+                default { format ["Hover above %1", _segIdx + 1] };
+            };
         };
         case "LAND_POINT": {
-            _segmentDesc = format ["Land at %1", _segIdx + 1];
+            _segmentDesc = switch (_uiKind) do {
+                case "GROUND": { format ["Stop at point %1", _segIdx + 1] };
+                case "SHIP": { format ["Hold at point %1", _segIdx + 1] };
+                default { format ["Land at %1", _segIdx + 1] };
+            };
         };
         case "SLING_PICKUP": {
             _segmentDesc = format ["Sling pickup %1", _segIdx + 1];

@@ -13,7 +13,12 @@ private _destroySmokePos = [];
 
 if (_segIdx < 0 || {_segIdx >= count _segments}) exitWith { [_slingLightState, _slingViz, _destroySmokePos] };
 
-private _segS = _segments select _segIdx;
+private _segRaw = _segments select _segIdx;
+private _invPick = [_segRaw] call GLT_Trials_fnc_segmentSlingPickupSegFromInvDeliverRow;
+if ((count _invPick) > 0) exitWith { [_slingLightState, _slingViz, _destroySmokePos] };
+
+private _delFromPickup = [_segRaw] call GLT_Trials_fnc_segmentSlingDeliverShapeFromInvPickupRow;
+private _segS = if ((count _delFromPickup) > 0) then { _delFromPickup } else { _segRaw };
 private _st = _segS select 0;
 private _cargo = _run get "slingCargoObj";
 if (isNil "_cargo") then { _cargo = objNull };
@@ -71,9 +76,16 @@ if (_st isEqualTo "SLING_DELIVER_RECT") then {
 if ((_st isEqualTo "DESTROY_TARGET") || { _st isEqualTo "DESTROY_INFANTRY" }) then {
     private _tgt = _run getOrDefault ["destroyCurrentObj", objNull];
     if (!isNull _tgt) then {
-        _destroySmokePos = getPosASL _tgt;
+        _destroySmokePos = [_tgt] call GLT_Trials_fnc_destroyObjectiveSmokePosASL;
     } else {
-        _destroySmokePos = _segS select 2;
+        _destroySmokePos = [_segS select 2] call GLT_Trials_fnc_destroyObjectiveSmokePosASL;
+    };
+    if ((count _destroySmokePos) < 3) then {
+        private _fb = if (!isNull _tgt) then { getPosASL _tgt } else { _segS select 2 };
+        if ((count _fb) >= 2) then {
+            private _z = getTerrainHeightASL [_fb select 0, _fb select 1];
+            _destroySmokePos = [_fb select 0, _fb select 1, _z + 0.5];
+        };
     };
 };
 

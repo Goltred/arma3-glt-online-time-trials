@@ -9,7 +9,10 @@ if (!isServer) exitWith {};
 if (isNil "GLT_Trials_courseObjectsByTrial") exitWith {};
 
 private _objs = GLT_Trials_courseObjectsByTrial getOrDefault [_trialId, []];
-private _show = (_activeTids find _trialId) >= 0;
+private _modEnabled =
+    (missionNamespace getVariable ["GLT_Trials_enabled", true])
+    && { missionNamespace getVariable ["GLT_Trials_modEnabled", true] };
+private _show = _modEnabled && { (_activeTids find _trialId) >= 0 };
 {
     if (isNull _x) then { continue };
     private _wantHiddenGlobal = !_show;

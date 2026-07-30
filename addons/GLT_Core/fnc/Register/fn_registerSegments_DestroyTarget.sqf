@@ -33,7 +33,10 @@ private _optionalRows = [];
     private _skill = [_x getVariable ["GLT_Trials_destroySkill", 1], 1] call GLT_Trials_fnc_numberFromEden;
     if (_skill < 0) then { _skill = 0 };
     if (_skill > 1) then { _skill = 1 };
-    private _optional = [_x getVariable ["GLT_Trials_Optional", 0], 0] call GLT_Trials_fnc_numberFromEden;
+    // Eden BaseAttributes writes GLT_Trials_optional (lowercase); keep Optional as legacy fallback.
+    private _optionalRaw = _x getVariable ["GLT_Trials_optional", nil];
+    if (isNil "_optionalRaw") then { _optionalRaw = _x getVariable ["GLT_Trials_Optional", 0]; };
+    private _optional = [_optionalRaw, 0] call GLT_Trials_fnc_numberFromEden;
     _optional = if (_optional > 0) then { 1 } else { 0 };
 
     private _disp = getText (configFile >> "CfgVehicles" >> _vehClass >> "displayName");

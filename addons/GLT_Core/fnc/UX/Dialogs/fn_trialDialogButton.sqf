@@ -1,7 +1,7 @@
 /*
     GLT_Trials_fnc_trialDialogButton
-    Handles OK / CANCEL / STOP actions from the trial selection display (88000).
-    Params: [_mode] where _mode is "OK", "CANCEL", or "STOP".
+    Handles OK / CANCEL / STOP / PAGE actions from the trial selection display (88000).
+    Params: [_mode] where _mode is "OK", "CANCEL", "STOP", "PAGE_UP", or "PAGE_DOWN".
 */
 
 params ["_mode"];
@@ -39,6 +39,43 @@ private _coerceRunId = {
 private _disp = findDisplay 88000;
 if (isNull _disp) exitWith {};
 
+private _renderPage = {
+    params ["_dispLocal"];
+    private _list = _dispLocal displayCtrl 1500;
+    private _pageLabel = _dispLocal displayCtrl 1013;
+    private _entries = missionNamespace getVariable ["GLT_Trials_trialMenuEligibleSorted", []];
+    private _rowsPerPage = missionNamespace getVariable ["GLT_Trials_trialMenuRowsPerPage", 1];
+    if (_rowsPerPage < 1) then { _rowsPerPage = 1; };
+    private _page = missionNamespace getVariable ["GLT_Trials_trialMenuPageIdx", 0];
+    private _total = count _entries;
+    private _pages = if (_total <= 0) then { 1 } else { ceil (_total / _rowsPerPage) };
+    if (_page < 0) then { _page = 0; };
+    if (_page >= _pages) then { _page = _pages - 1; };
+    missionNamespace setVariable ["GLT_Trials_trialMenuPageIdx", _page];
+
+    lbClear _list;
+    if (_total > 0) then {
+        private _start = _page * _rowsPerPage;
+        private _endExclusive = (_start + _rowsPerPage) min _total;
+        for "_i" from _start to (_endExclusive - 1) do {
+            private _entry = _entries select _i;
+            private _trialId = _entry select 0;
+            private _trialName = _entry select 1;
+            private _idx = _list lbAdd _trialName;
+            _list lbSetData [_idx, _trialId];
+            [_list, _idx, _trialId, _trialName] call GLT_Trials_fnc_trialMenuStyleListRow;
+        };
+    };
+    [_dispLocal, _list] call GLT_Trials_fnc_trialMenuRefreshRowIconOverlays;
+    _list lbSetCurSel -1;
+    missionNamespace setVariable ["GLT_Trials_trialMenuLastSelIdx", -1];
+    private _hint = _dispLocal displayCtrl 1012;
+    _hint ctrlSetText "Select a trial";
+    _hint ctrlSetTextColor [1, 0.9, 0.25, 1];
+
+    _pageLabel ctrlSetText format ["Page: %1 / %2", _page + 1, _pages];
+};
+
 if (_mode isEqualTo "CANCEL") exitWith {
     private _active = missionNamespace getVariable ["GLT_Trials_trialMenuActiveRow", []];
     if (count _active isEqualTo 0) then {
@@ -52,23 +89,48 @@ if (_mode isEqualTo "STOP") exitWith {
     if (isNull _veh) exitWith {
         hintSilent "Time Trials: vehicle no longer available.";
     };
-    if (driver _veh isNotEqualTo player) exitWith {
-        hintSilent "Time Trials: you must be the driver.";
+    if !([player, _veh] call GLT_Trials_fnc_playerIsTrialVehicleController) exitWith {
+        hintSilent "Time Trials: you must be the driver, or copilot when the pilot seat is empty.";
     };
     [player] call _requestCancelLocal;
     _disp closeDisplay 0;
+};
+
+if (_mode in ["PAGE_UP", "PAGE_DOWN"]) exitWith {
+    private _active = missionNamespace getVariable ["GLT_Trials_trialMenuActiveRow", []];
+    if ((count _active) > 0) exitWith {};
+    private _entries = missionNamespace getVariable ["GLT_Trials_trialMenuEligibleSorted", []];
+    if ((count _entries) <= 0) exitWith {};
+    private _rowsPerPage = missionNamespace getVariable ["GLT_Trials_trialMenuRowsPerPage", 1];
+    if (_rowsPerPage < 1) then { _rowsPerPage = 1; };
+    private _page = missionNamespace getVariable ["GLT_Trials_trialMenuPageIdx", 0];
+    private _pages = ceil ((count _entries) / _rowsPerPage);
+    if (_pages < 1) then { _pages = 1; };
+    if (_mode isEqualTo "PAGE_UP") then {
+        _page = _page - 1;
+        if (_page < 0) then { _page = _pages - 1; };
+    } else {
+        _page = _page + 1;
+        if (_page >= _pages) then { _page = 0; };
+    };
+    missionNamespace setVariable ["GLT_Trials_trialMenuPageIdx", _page];
+    [_disp] call _renderPage;
 };
 
 // OK button
 private _ctrlList = _disp displayCtrl 1500;
 private _sel = lbCurSel _ctrlList;
 if (_sel < 0) exitWith {
-    hintSilent "Time Trials: no trial selected.";
+    private _label = _disp displayCtrl 1012;
+    _label ctrlSetText "No trial selected!";
+    _label ctrlSetTextColor [1, 0.2, 0.2, 1];
 };
 
 private _trialId = _ctrlList lbData _sel;
 if (_trialId isEqualTo "") exitWith {
-    hintSilent "Time Trials: invalid selection.";
+    private _label = _disp displayCtrl 1012;
+    _label ctrlSetText "No trial selected!";
+    _label ctrlSetTextColor [1, 0.2, 0.2, 1];
 };
 
 private _veh = missionNamespace getVariable ["GLT_Trials_trialVehicle", objNull];

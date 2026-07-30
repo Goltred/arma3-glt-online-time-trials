@@ -72,6 +72,15 @@ class GLT_Trials_Base_CatShip: GLT_Trials_Base_CatHelicopter
     expression = "_this setVariable ['GLT_Trials_catShip', _value, true]";
 };
 
+// Trial Definition only (see cfgTimeTrial_Eden_TrialMeta.hpp). When enabled, registration adds a second trial id `<Trial Id>_glt_inv` with display name `<name> (R)` and reversed segment order.
+class GLT_Trials_Base_AllowInvertedRoute: GLT_Trials_Base_CatHelicopter
+{
+    displayName = "Offer reversed route";
+    tooltip = "Adds a second selectable trial with the same vehicle rules and reversed waypoint order; its menu name is this trial's name plus ' (R)'. Trial id is your Trial Id plus the suffix _glt_inv (must not be used as another Trial Definition id).";
+    defaultValue = "(1)";
+    expression = "_this setVariable ['GLT_Trials_allowInvertedRoute', _value, true]";
+};
+
 class GLT_Trials_Base_TouchMethod: GLT_Trials_Base_Number
 {
     displayName = "Touch Method";

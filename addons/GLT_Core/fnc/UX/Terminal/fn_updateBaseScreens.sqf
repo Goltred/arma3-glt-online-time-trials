@@ -5,6 +5,13 @@
 
 if (!hasInterface) exitWith {};
 if (!GLT_Trials_clientHudShown) exitWith {};
+private _modEnabled = missionNamespace getVariable [
+    "GLT_Trials_modEnabled",
+    missionNamespace getVariable ["GLT_Trials_enabled", true]
+];
+if (!_modEnabled) exitWith {
+    [] call GLT_Trials_fnc_clearClientRunHud;
+};
 // While the terminal Rsc (88100) is open, don't draw the in-vehicle hint HUD on top of it.
 if (!isNull findDisplay 88100) exitWith {};
 
@@ -90,7 +97,7 @@ if ((count _myRun) isEqualTo 0) then {
                 _myLine = format [
                     "<t size='0.9' color='#7CFC00'>Finished: %1<br/>Final Time: %2</t><br/>",
                     _trialName,
-                    [_elapsed] call BIS_fnc_secondsToString
+                    [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs
                 ];
             } else {
                 _myLine = "<t size='0.9' color='#ff8866'>Run discarded (not completed).</t><br/>";
@@ -104,7 +111,7 @@ if ((count _myRun) isEqualTo 0) then {
                 _myLine = format [
                     "<t size='0.9' color='#7CFC00'>Finished: %1<br/>Final Time: %2</t><br/>",
                     _trialName,
-                    [_elapsed] call BIS_fnc_secondsToString
+                    [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs
                 ];
                 if (GLT_Trials_nextMarkerName in allMapMarkers) then { deleteMarkerLocal GLT_Trials_nextMarkerName; };
             } else {
@@ -131,7 +138,8 @@ if ((count _myRun) isEqualTo 0) then {
     GLT_Trials_clientRunSyncStarted = -1;
     GLT_Trials_lastSeenRunRow = +_myRun;
     GLT_Trials_lastSeenRunAt = _now;
-    GLT_Trials_finishHudUntil = _now + 15;
+    // After the run row disappears, Draw3D still shows final time until this time (see fn_drawFrame finish banner).
+    GLT_Trials_finishHudUntil = _now + 10;
 
     private _trialName = _myRun param [5, ""];
     private _segmentDesc = _myRun param [6, ""];
@@ -148,7 +156,7 @@ if ((count _myRun) isEqualTo 0) then {
         (_wpIdxN + 1) max 1,
         (_wpTotN max 1),
         _segmentDesc,
-        [_elapsed] call BIS_fnc_secondsToString
+        [_elapsed] call GLT_Trials_fnc_formatElapsedWithMs
     ];
 
     if ((_segType isEqualTo "SLING_DELIVER_CIRCLE") || { _segType isEqualTo "SLING_DELIVER_RECT" }) then {
@@ -237,6 +245,19 @@ if ((count _myRun) isEqualTo 0) then {
     if ((_segType isEqualTo "HOVER_POINT") || { _segType isEqualTo "LAND_POINT" }) then {
         private _centerHL = _myRun param [8, [0, 0, 0]];
         private _radHL = _myRun param [23, -1];
+        private _trialVehNetId = _myRun param [22, ""];
+        private _trialVeh = objNull;
+        if (_trialVehNetId != "") then {
+            _trialVeh = objectFromNetId _trialVehNetId;
+        };
+        if (isNull _trialVeh) then {
+            private _vehFallback = vehicle player;
+            if (_vehFallback != player) then {
+                _trialVeh = _vehFallback;
+            };
+        };
+        private _motionUiKind = [_trialVeh] call GLT_Trials_fnc_vehicleMotionUiKind;
+        private _isAirUi = _motionUiKind isEqualTo "AIR";
         if ((count _centerHL) >= 3) then {
             private _vehHL = vehicle player;
             private _fromPosHL = if (_vehHL != player) then { getPosWorld _vehHL } else { getPosWorld player };
@@ -251,12 +272,12 @@ if ((count _myRun) isEqualTo 0) then {
             private _zoneStrHL = "";
             if (_radHL > 0) then {
                 if (_dist2DHL <= _radHL) then {
-                    _zoneStrHL = "Vehicle: within radius";
+                    _zoneStrHL = if (_isAirUi) then { "Vehicle: within radius" } else { "Vehicle: at point radius" };
                 } else {
-                    _zoneStrHL = "Vehicle: outside radius";
+                    _zoneStrHL = if (_isAirUi) then { "Vehicle: outside radius" } else { "Vehicle: outside point radius" };
                 };
             } else {
-                _zoneStrHL = "Vehicle: distance to center";
+                _zoneStrHL = if (_isAirUi) then { "Vehicle: distance to center" } else { "Vehicle: distance to point" };
             };
 
             private _dirToC = [_fromPosHL, _centerHL] call BIS_fnc_dirTo;
@@ -269,11 +290,22 @@ if ((count _myRun) isEqualTo 0) then {
             private _clockHL = if (_sectorHL isEqualTo 0) then { 12 } else { _sectorHL };
             private _clockStrHL = "Center: " + (str _clockHL) + " o'clock";
 
-            private _titleHL = if (_segType isEqualTo "HOVER_POINT") then { "Hover zone" } else { "Landing zone" };
+            private _titleHL = "";
+            if (_segType isEqualTo "HOVER_POINT") then {
+                if (_isAirUi) then { _titleHL = "Hover zone" } else { _titleHL = "Stop point" };
+            } else {
+                if (_isAirUi) then { _titleHL = "Landing zone" } else { _titleHL = "Stop point" };
+            };
+
+            private _dirLineHL = _distLineHL + " - " + _clockStrHL;
+            if (_segType isEqualTo "HOVER_POINT") then {
+                private _altAgl = round (((ASLToAGL _centerHL) select 2) max 0);
+                _dirLineHL = _dirLineHL + " - " + (str _altAgl) + "m AGL";
+            };
 
             _myLine = _myLine + "<t size='0.8' color='#6f6f6f'>--------------------</t><br/>";
             _myLine = _myLine + "<t size='0.85' color='#bdefff'>" + _titleHL + "</t><br/>";
-            _myLine = _myLine + "<t size='0.82' color='#ffffff'>" + _zoneStrHL + "<br/>" + _distLineHL + " - " + _clockStrHL + "</t>";
+            _myLine = _myLine + "<t size='0.82' color='#ffffff'>" + _zoneStrHL + "<br/>" + _dirLineHL + "</t>";
         };
     };
 

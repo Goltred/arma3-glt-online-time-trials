@@ -6,21 +6,32 @@
 if (!isServer) exitWith {};
 
 // Server authoritative containers
-GLT_Trials_trials = [];                   // public trial list: + vehicleCategoryMask at index 9
+GLT_Trials_trials = [];                   // public trial list: mask idx 9; reversed idx 10; mandatory/optional destroy idx 11–12 (registerTrial)
 GLT_Trials_categoryMaskByTrialId = createHashMap; // trialId -> mask; broadcast for reliable client filtering (see resolveTrialCategoryMask)
 GLT_Trials_trialsById = createHashMap;   // internal trial configs by id
 GLT_Trials_activeRunsPrivate = [];       // internal run hashmaps
 GLT_Trials_activeRunsPublic = [];        // for clients (HUD)
 // Client HUD: [[runId, pilotUID, completedBool, elapsedSec], ...] for runs that ended this tick (success or discard)
 GLT_Trials_runEndBroadcast = [];
-GLT_Trials_recentRuns = [];              // completed runs (server internal)
-GLT_Trials_recentRunsPublic = [];       // completed runs (client leaderboard)
+GLT_Trials_recentRuns = [];              // completed recent runs (server internal, chronological)
+GLT_Trials_recentRunsPublic = [];        // completed runs (client recent feed, newest first)
+GLT_Trials_leaderboardByTrial = createHashMap; // trialId -> (pilotUID -> accepted attempts[<=3])
+GLT_Trials_perTrialRunsPublic = createHashMap; // trialId -> flattened/sorted attempts for terminal
 // True after leaderboard mutation; cleared when tickServer broadcasts recentRunsPublic.
 GLT_Trials_recentRunsDirty = false;
 // Last set of trialIds with an active run (for diff-based course visibility); [] after full sync.
 GLT_Trials_courseVisLastActiveTids = [];
-// True only when at least one trial is registered; clients and loops use this to fast-disable functionality.
+// True only when at least one trial is registered and CBA master enable is on.
 GLT_Trials_trialsAvailable = false;
+// Diagnostic tick metrics (fn_tickServer); terminal admin snapshot reads these.
+GLT_Trials_serverTickCount = 0;
+// setEnabled is safe only after containers + deferred registration have run.
+GLT_Trials_serverReady = false;
+// True while the server tick scheduler spawn is alive (must be false when mod disabled).
+GLT_Trials_tickLoopActive = false;
+// Server-broadcast enable flag for clients (CBA mission setting sync can lag behind).
+GLT_Trials_modEnabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+publicVariable "GLT_Trials_modEnabled";
 
 // Persistence config
 GLT_Trials_persistenceMode = 0;         // 0 = no persistence, 1 = profileNamespace
@@ -42,16 +53,36 @@ if (count _masters > 0) then {
     GLT_Trials_persistenceBackend = _m getVariable ["GLT_Trials_persistenceBackend", GLT_Trials_persistenceBackend];
 };
 
-// Register trials after a short delay so mission objects (and Eden attribute variables) exist on dedicated server.
+// Always register (so enable at runtime has trial data). Apply CBA enable afterward.
+// Tick loop is started only while enabled (see ensureTickLoop / setEnabled).
 [] spawn {
     // CheckboxNumber / category flags can land a few ticks after Trial Id on some hosts; 0.1s was marginal.
     uiSleep 0.5;
     [] call GLT_Trials_fnc_registerTrial;
+
+    GLT_Trials_serverReady = true;
+    [
+        "SERVER ready trials=%1 enabled=%2 debugLog=%3",
+        count (missionNamespace getVariable ["GLT_Trials_trials", []]),
+        missionNamespace getVariable ["GLT_Trials_enabled", true],
+        missionNamespace getVariable ["GLT_Trials_debugLog", false]
+    ] call GLT_Trials_fnc_debugLog;
+    [missionNamespace getVariable ["GLT_Trials_enabled", true]] call GLT_Trials_fnc_setEnabled;
 };
 
 // Load leaderboard if persistence enabled
 if (GLT_Trials_persistenceMode > 0) then {
-    GLT_Trials_recentRuns = ["default", GLT_Trials_persistenceMode] call GLT_Trials_fnc_loadLeaderboard;
+    private _loaded = ["default", GLT_Trials_persistenceMode] call GLT_Trials_fnc_loadLeaderboard;
+    if (_loaded isEqualType createHashMap) then {
+        GLT_Trials_recentRuns = _loaded getOrDefault ["recent", []];
+        GLT_Trials_leaderboardByTrial = _loaded getOrDefault ["byTrial", createHashMap];
+        if !(GLT_Trials_leaderboardByTrial isEqualType createHashMap) then {
+            GLT_Trials_leaderboardByTrial = createHashMap;
+        };
+    } else {
+        GLT_Trials_recentRuns = [];
+        GLT_Trials_leaderboardByTrial = createHashMap;
+    };
 };
 
 // Clamp loaded data to current leaderboard size (keeps chronological tail).
@@ -61,23 +92,22 @@ if (count GLT_Trials_recentRuns > GLT_Trials_leaderboardSize) then {
 };
 
 GLT_Trials_recentRunsPublic = +GLT_Trials_recentRuns;
-// Sort client-facing leaderboard by total runtime (index 2 of entry)
-GLT_Trials_recentRunsPublic = [GLT_Trials_recentRunsPublic, [], { _x select 2 }, "ASCEND"] call BIS_fnc_sortBy;
+reverse GLT_Trials_recentRunsPublic;
 
-// Start server tick loop for active runs
-[] spawn {
-    while {true} do {
-        // Skip tick work entirely when no trials exist; keep fast cadence only while runs are active.
-        if (GLT_Trials_trialsAvailable || { (count GLT_Trials_activeRunsPrivate) > 0 }) then {
-            [time] call GLT_Trials_fnc_tickServer;
-        };
-        if ((count GLT_Trials_activeRunsPrivate) > 0) then {
-            uiSleep 0.25;
-        } else {
-            uiSleep 0.75;
-        };
-    };
-};
+// Build public per-trial projection (trialId -> flat sorted attempts).
+{
+    private _trialId = _x;
+    private _byPilot = GLT_Trials_leaderboardByTrial getOrDefault [_trialId, createHashMap];
+    private _flat = [];
+    {
+        private _rows = _byPilot getOrDefault [_x, []];
+        {
+            _flat pushBack _x;
+        } forEach _rows;
+    } forEach (keys _byPilot);
+    _flat = [_flat, [], { _x select 2 }, "ASCEND"] call BIS_fnc_sortBy;
+    GLT_Trials_perTrialRunsPublic set [_trialId, _flat];
+} forEach (keys GLT_Trials_leaderboardByTrial);
 
 publicVariable "GLT_Trials_persistenceMode";
 publicVariable "GLT_Trials_leaderboardSize";
@@ -85,8 +115,9 @@ publicVariable "GLT_Trials_persistenceBackend";
 
 // GLT_Trials_trials is broadcast from GLT_Trials_fnc_registerTrial once the scan completes.
 publicVariable "GLT_Trials_activeRunsPublic";
+GLT_Trials_activeRunsPublicLastPv = +GLT_Trials_activeRunsPublic;
 publicVariable "GLT_Trials_runEndBroadcast";
 publicVariable "GLT_Trials_recentRunsPublic";
+publicVariable "GLT_Trials_perTrialRunsPublic";
 publicVariable "GLT_Trials_trialsAvailable";
 publicVariable "GLT_Trials_categoryMaskByTrialId";
-

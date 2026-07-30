@@ -8,6 +8,14 @@ params ["_run"];
 if (!isServer) exitWith {};
 if (isNil "_run") exitWith {};
 
+["ABORT runId=%1 trialId=%2 pilot=%3",
+    _run getOrDefault ["runId", -1],
+    _run getOrDefault ["trialId", ""],
+    _run getOrDefault ["pilotName", ""]
+] call GLT_Trials_fnc_debugLog;
+
+[_run] call GLT_Trials_fnc_removeTrialRunGetOutEh;
+
 [_run] call GLT_Trials_fnc_cleanupSlingCargo;
 [_run] call GLT_Trials_fnc_cleanupDestroyTargets;
 

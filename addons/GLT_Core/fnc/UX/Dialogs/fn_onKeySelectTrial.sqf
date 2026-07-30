@@ -1,20 +1,34 @@
 /*
     GLT_Trials_fnc_onKeySelectTrial
-    Invoked from a keybind to open the trial selection dialog for the vehicle you are driving.
+    Invoked from a keybind to open the trial selection dialog for the trial vehicle you control (driver or eligible copilot).
 */
 
 if (!hasInterface) exitWith {};
-if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitWith {
-    hintSilent "Time Trials: no trials are configured on this mission.";
+
+// Master enable off: silent no-op. Accept bool or 0/1 from CBA.
+private _enabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+if (_enabled isEqualType 0) then { _enabled = _enabled > 0; };
+if (!_enabled) exitWith {};
+if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {};
+
+// After a runtime re-enable, trialsAvailable can lag one publicVariable behind a synced trials list.
+private _available = missionNamespace getVariable ["GLT_Trials_trialsAvailable", false];
+if (
+    !_available
+    && { !isNil "GLT_Trials_trials" }
+    && { (count GLT_Trials_trials) > 0 }
+) then {
+    _available = true;
 };
+if (!_available) exitWith {};
 
 private _veh = vehicle player;
 if (_veh isEqualTo player) exitWith {
-    hintSilent "Time Trials: you must be in a vehicle as driver.";
+    hintSilent "Time Trials: you must be in a vehicle.";
 };
 
-if (driver _veh isNotEqualTo player) exitWith {
-    hintSilent "Time Trials: you must be the driver.";
+if !([player, _veh] call GLT_Trials_fnc_playerIsTrialVehicleController) exitWith {
+    hintSilent "Time Trials: you must be the driver, or copilot when the pilot seat is empty.";
 };
 
 if (isNil "GLT_Trials_trials") exitWith {
@@ -32,7 +46,9 @@ private _eligible = [];
     private _classOk = (count _allowedHelis isEqualTo 0) || (_allowedHelis find _heliType >= 0);
     private _catOk = [_veh, _catMask] call GLT_Trials_fnc_vehicleMatchesTrialCategoryMask;
     if (_classOk && {_catOk}) then {
-        _eligible pushBack [_trialId, _trialName];
+        private _mand = _x param [11, 0];
+        private _opt = _x param [12, 0];
+        _eligible pushBack [_trialId, _trialName, _mand, _opt];
     };
 } forEach GLT_Trials_trials;
 
