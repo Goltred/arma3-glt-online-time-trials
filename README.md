@@ -1,4 +1,4 @@
-# GLT Online Operational Trials
+# GLT Online Time Trials
 
 Arma 3 time-trial framework with Eden-authored trial definitions, ordered segments, server-authoritative run state, and client HUD/terminal UX.
 

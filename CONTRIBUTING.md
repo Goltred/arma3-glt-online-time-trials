@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for taking an interest in **GLT Online Operational Trials**. This is a public Arma 3 mod repo: contributions are welcome when they go through a clear, reviewable path.
+Thanks for taking an interest in **GLT Online Time Trials**. This is a public Arma 3 mod repo: contributions are welcome when they go through a clear, reviewable path.
 
 ## How to contribute
 

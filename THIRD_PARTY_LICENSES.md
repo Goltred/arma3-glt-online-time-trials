@@ -1,6 +1,6 @@
 # Third-Party Licenses and Attributions
 
-This file tracks third-party code, scripts, assets, and tools used by GLT Online Operational Trials.
+This file tracks third-party code, scripts, assets, and tools used by GLT Online Time Trials.
 
 ## How to use this file
 
