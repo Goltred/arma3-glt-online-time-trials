@@ -438,7 +438,8 @@ GLT_Trials_trials = [];
 
 publicVariable "GLT_Trials_trials";
 publicVariable "GLT_Trials_categoryMaskByTrialId";
-GLT_Trials_trialsAvailable = (count GLT_Trials_trials) > 0;
+// Respect CBA master enable so a disabled mission does not briefly advertise availability.
+GLT_Trials_trialsAvailable = ((count GLT_Trials_trials) > 0) && { missionNamespace getVariable ["GLT_Trials_enabled", true] };
 publicVariable "GLT_Trials_trialsAvailable";
 
 [] call GLT_Trials_fnc_syncCourseObjectVisibilityFull;
@@ -448,6 +449,8 @@ private _metaHelpers = (allMissionObjects "") select { typeOf _x == "GLT_Trials_
 
 if (count GLT_Trials_trials isEqualTo 0) then {
     diag_log "[GLT_Trials][REGISTER] WARNING: zero trials registered. Place GLT_Trials_TrialMeta with Trial Id, sync segment objects to it, set Segment Index on each segment, and configure name / allowed classes / categories on the Trial Definition.";
+} else {
+    ["REGISTER complete publicTrials=%1", count GLT_Trials_trials] call GLT_Trials_fnc_debugLog;
 };
 
 true

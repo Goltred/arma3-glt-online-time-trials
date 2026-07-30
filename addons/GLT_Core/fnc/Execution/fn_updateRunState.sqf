@@ -8,6 +8,15 @@
 params ["_run", "_now"];
 
 if (isNil "_run") exitWith {false};
+// Master disable: never evaluate segment completion / "triggers".
+if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {
+    _run set ["didFinish", false];
+    true
+};
+if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {
+    _run set ["didFinish", false];
+    true
+};
 
 private _heli = _run get "heli";
 if (isNull _heli) exitWith { _run set ["didFinish", false]; true };

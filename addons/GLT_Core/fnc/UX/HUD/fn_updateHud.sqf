@@ -6,6 +6,10 @@
 
 params ["_runId"];
 if (!hasInterface) exitWith {};
+if (!(missionNamespace getVariable [
+    "GLT_Trials_modEnabled",
+    missionNamespace getVariable ["GLT_Trials_enabled", true]
+])) exitWith {};
 if (isNil "_runId") exitWith {};
 
 private _rid = if (_runId isEqualType 0) then { _runId } else { parseNumber (str _runId) };

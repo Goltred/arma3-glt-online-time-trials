@@ -24,6 +24,14 @@
 
 if (!hasInterface) exitWith {};
 
+// Mod disabled: never apply hideObject false (would defeat hideObjectGlobal).
+if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {
+    [] call GLT_Trials_fnc_hideAllCourseObjectsLocal;
+};
+if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {
+    [] call GLT_Trials_fnc_hideAllCourseObjectsLocal;
+};
+
 private _applyWindow = {
     params ["_activeR", "_iMax", "_courseObjs", ["_nRoute", -1], ["_routeInverted", 0]];
     {

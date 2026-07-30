@@ -21,6 +21,11 @@ if (isNull _heli) exitWith {};
 // Allow cancel from on foot / after dismount — UID match is enough (pilot owns this run row).
 
 _run set ["pilotCancelRequested", true];
+["CANCEL requested runId=%1 trialId=%2 pilotUID=%3 (menu/terminal)",
+    _run getOrDefault ["runId", -1],
+    _run getOrDefault ["trialId", ""],
+    _uid
+] call GLT_Trials_fnc_debugLog;
 [time] call GLT_Trials_fnc_tickServer;
 
 true

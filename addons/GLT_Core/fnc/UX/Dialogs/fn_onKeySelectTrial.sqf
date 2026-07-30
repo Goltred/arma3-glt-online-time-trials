@@ -4,9 +4,23 @@
 */
 
 if (!hasInterface) exitWith {};
-if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitWith {
-    hintSilent "Time Trials: no trials are configured on this mission.";
+
+// Master enable off: silent no-op. Accept bool or 0/1 from CBA.
+private _enabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+if (_enabled isEqualType 0) then { _enabled = _enabled > 0; };
+if (!_enabled) exitWith {};
+if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {};
+
+// After a runtime re-enable, trialsAvailable can lag one publicVariable behind a synced trials list.
+private _available = missionNamespace getVariable ["GLT_Trials_trialsAvailable", false];
+if (
+    !_available
+    && { !isNil "GLT_Trials_trials" }
+    && { (count GLT_Trials_trials) > 0 }
+) then {
+    _available = true;
 };
+if (!_available) exitWith {};
 
 private _veh = vehicle player;
 if (_veh isEqualTo player) exitWith {

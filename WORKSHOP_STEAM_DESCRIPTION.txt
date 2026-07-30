@@ -33,3 +33,5 @@ Segment types, vehicle filters, troubleshooting, UI details, and maker tips are 
 [url=https://github.com/Goltred/arma3-glt-online-time-trials/wiki]github.com/Goltred/arma3-glt-online-time-trials/wiki[/url]
 
 [b]Author:[/b] Goltred (Online Time Trials / GLT)
+
+Yeah, AI helped me write a bunch of the code — still my idea, my design, and I put real hours into testing it (including MP). If something’s broken, tell me.

@@ -55,6 +55,10 @@ class CfgFunctions
         class Init
         {
             file = "\z\GLT\addons\GLT_Core\fnc\Init";
+            class initSettings
+            {
+                preInit = 1;
+            };
             class initServer
             {
                 postInit = 1;
@@ -65,6 +69,10 @@ class CfgFunctions
                 postInit = 1;
                 serverOnly = 0;
             };
+            class setEnabled {};
+            class setEnabledClient {};
+            class ensureTickLoop {};
+            class shutdownDisabled {};
         };
 
         class Register
@@ -151,6 +159,7 @@ class CfgFunctions
             class findPublicTrialRowById {};
             class vehicleMotionUiKind {};
             class formatElapsedWithMs {};
+            class debugLog {};
         };
 
         class UXDialogs
@@ -177,6 +186,7 @@ class CfgFunctions
             file = "\z\GLT\addons\GLT_Core\fnc\UX\HUD";
             class updateHud {};
             class drawFrame {};
+            class clearClientRunHud {};
             class applyDistanceLightIntensity {};
             class updateHoverProgressBar {};
             class updateHoverZoneLightsIntensity {};
@@ -189,6 +199,7 @@ class CfgFunctions
             class updateTrialRouteMarkers {};
             class syncCourseObjects3DWindow {};
             class deleteTrialRouteMarkers {};
+            class hideAllCourseObjectsLocal {};
         };
 
         class UXTerminal

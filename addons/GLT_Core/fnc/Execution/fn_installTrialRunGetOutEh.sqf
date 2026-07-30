@@ -31,6 +31,11 @@ private _ehIdx = _heli addEventHandler ["GetOut", {
         private _run = GLT_Trials_activeRunsPrivate select _idx;
         if (_run getOrDefault ["pilotCancelRequested", false]) exitWith {};
         _run set ["pilotCancelRequested", true];
+        ["CANCEL requested runId=%1 trialId=%2 pilotUID=%3 (GetOut)",
+            _run getOrDefault ["runId", -1],
+            _run getOrDefault ["trialId", ""],
+            _uid
+        ] call GLT_Trials_fnc_debugLog;
         [time] call GLT_Trials_fnc_tickServer;
     };
 }];

@@ -21,8 +21,18 @@ if (_startTime >= 0) then {
 };
 
 if (_completed) then {
+    ["RUN END runId=%1 trialId=%2 completed=true elapsed=%3",
+        _run getOrDefault ["runId", -1],
+        _run getOrDefault ["trialId", ""],
+        _elapsedShow
+    ] call GLT_Trials_fnc_debugLog;
     [_run, _effectiveNow] call GLT_Trials_fnc_finishRun;
 } else {
+    ["RUN END runId=%1 trialId=%2 completed=false (discarded/cancelled) elapsed=%3",
+        _run getOrDefault ["runId", -1],
+        _run getOrDefault ["trialId", ""],
+        _elapsedShow
+    ] call GLT_Trials_fnc_debugLog;
     [_run] call GLT_Trials_fnc_cleanupSlingCargo;
     [_run] call GLT_Trials_fnc_cleanupDestroyTargets;
 };

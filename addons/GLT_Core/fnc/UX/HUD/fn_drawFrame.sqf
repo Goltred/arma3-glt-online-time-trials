@@ -4,7 +4,29 @@
 */
 
 if (!hasInterface) exitWith {};
-if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitWith { true };
+// CBA live value applies immediately from Addon Options; server flag can only force off.
+private _modEnabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+if (_modEnabled isEqualType 0) then { _modEnabled = _modEnabled > 0; };
+if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) then {
+    _modEnabled = false;
+};
+if (!_modEnabled) exitWith {
+    // Tear down Draw3D immediately so finish-banner / sync HUD cannot keep redrawing.
+    if (!isNil "GLT_Trials_draw3D_eh" && { GLT_Trials_draw3D_eh >= 0 }) then {
+        removeMissionEventHandler ["Draw3D", GLT_Trials_draw3D_eh];
+        GLT_Trials_draw3D_eh = -1;
+    };
+    [] call GLT_Trials_fnc_clearClientRunHud;
+    true
+};
+if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitWith {
+    if (!isNil "GLT_Trials_draw3D_eh" && { GLT_Trials_draw3D_eh >= 0 }) then {
+        removeMissionEventHandler ["Draw3D", GLT_Trials_draw3D_eh];
+        GLT_Trials_draw3D_eh = -1;
+    };
+    [] call GLT_Trials_fnc_clearClientRunHud;
+    true
+};
 
 // MP: crew in the trial vehicle adopt the driver's public run row (HUD, markers, smoke, 3D window).
 private _resolvedRow = [] call GLT_Trials_fnc_resolveClientHudRun;

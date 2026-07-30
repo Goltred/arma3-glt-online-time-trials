@@ -5,6 +5,13 @@
 
 if (!hasInterface) exitWith {};
 if (!GLT_Trials_clientHudShown) exitWith {};
+private _modEnabled = missionNamespace getVariable [
+    "GLT_Trials_modEnabled",
+    missionNamespace getVariable ["GLT_Trials_enabled", true]
+];
+if (!_modEnabled) exitWith {
+    [] call GLT_Trials_fnc_clearClientRunHud;
+};
 // While the terminal Rsc (88100) is open, don't draw the in-vehicle hint HUD on top of it.
 if (!isNull findDisplay 88100) exitWith {};
 

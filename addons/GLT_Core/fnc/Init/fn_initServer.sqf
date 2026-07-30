@@ -21,10 +21,17 @@ GLT_Trials_perTrialRunsPublic = createHashMap; // trialId -> flattened/sorted at
 GLT_Trials_recentRunsDirty = false;
 // Last set of trialIds with an active run (for diff-based course visibility); [] after full sync.
 GLT_Trials_courseVisLastActiveTids = [];
-// True only when at least one trial is registered; clients and loops use this to fast-disable functionality.
+// True only when at least one trial is registered and CBA master enable is on.
 GLT_Trials_trialsAvailable = false;
 // Diagnostic tick metrics (fn_tickServer); terminal admin snapshot reads these.
 GLT_Trials_serverTickCount = 0;
+// setEnabled is safe only after containers + deferred registration have run.
+GLT_Trials_serverReady = false;
+// True while the server tick scheduler spawn is alive (must be false when mod disabled).
+GLT_Trials_tickLoopActive = false;
+// Server-broadcast enable flag for clients (CBA mission setting sync can lag behind).
+GLT_Trials_modEnabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+publicVariable "GLT_Trials_modEnabled";
 
 // Persistence config
 GLT_Trials_persistenceMode = 0;         // 0 = no persistence, 1 = profileNamespace
@@ -46,11 +53,21 @@ if (count _masters > 0) then {
     GLT_Trials_persistenceBackend = _m getVariable ["GLT_Trials_persistenceBackend", GLT_Trials_persistenceBackend];
 };
 
-// Register trials after a short delay so mission objects (and Eden attribute variables) exist on dedicated server.
+// Always register (so enable at runtime has trial data). Apply CBA enable afterward.
+// Tick loop is started only while enabled (see ensureTickLoop / setEnabled).
 [] spawn {
     // CheckboxNumber / category flags can land a few ticks after Trial Id on some hosts; 0.1s was marginal.
     uiSleep 0.5;
     [] call GLT_Trials_fnc_registerTrial;
+
+    GLT_Trials_serverReady = true;
+    [
+        "SERVER ready trials=%1 enabled=%2 debugLog=%3",
+        count (missionNamespace getVariable ["GLT_Trials_trials", []]),
+        missionNamespace getVariable ["GLT_Trials_enabled", true],
+        missionNamespace getVariable ["GLT_Trials_debugLog", false]
+    ] call GLT_Trials_fnc_debugLog;
+    [missionNamespace getVariable ["GLT_Trials_enabled", true]] call GLT_Trials_fnc_setEnabled;
 };
 
 // Load leaderboard if persistence enabled
@@ -92,21 +109,6 @@ reverse GLT_Trials_recentRunsPublic;
     GLT_Trials_perTrialRunsPublic set [_trialId, _flat];
 } forEach (keys GLT_Trials_leaderboardByTrial);
 
-// Start server tick loop for active runs
-[] spawn {
-    while {true} do {
-        // Skip tick work entirely when no trials exist; keep fast cadence only while runs are active.
-        if (GLT_Trials_trialsAvailable || { (count GLT_Trials_activeRunsPrivate) > 0 }) then {
-            [time] call GLT_Trials_fnc_tickServer;
-        };
-        if ((count GLT_Trials_activeRunsPrivate) > 0) then {
-            uiSleep 0.25;
-        } else {
-            uiSleep 0.75;
-        };
-    };
-};
-
 publicVariable "GLT_Trials_persistenceMode";
 publicVariable "GLT_Trials_leaderboardSize";
 publicVariable "GLT_Trials_persistenceBackend";
@@ -118,4 +120,3 @@ publicVariable "GLT_Trials_recentRunsPublic";
 publicVariable "GLT_Trials_perTrialRunsPublic";
 publicVariable "GLT_Trials_trialsAvailable";
 publicVariable "GLT_Trials_categoryMaskByTrialId";
-

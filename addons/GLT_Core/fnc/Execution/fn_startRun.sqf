@@ -8,6 +8,8 @@
 params ["_heli", "_trialId", "_player"];
 
 if (!isServer) exitWith {-1};
+if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {-1};
+if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitWith {-1};
 if (isNull _heli) exitWith {-1};
 if (isNull _player) exitWith {-1};
 if (!isPlayer _player) exitWith {-1};
@@ -99,6 +101,13 @@ _run set ["optionalDestroyInfRowsPending", +_optionalDestroyInfRows];
 GLT_Trials_activeRunsPrivate pushBack _run;
 [_run] call GLT_Trials_fnc_installTrialRunGetOutEh;
 [_run, _segments, 0] call GLT_Trials_fnc_runSlingCargoOnSegmentEnter;
+
+["START runId=%1 trialId=%2 pilot=%3 vehicle=%4",
+    _runId,
+    _trialId,
+    _pilotName,
+    _heliType
+] call GLT_Trials_fnc_debugLog;
 
 // Publish active run row immediately; tick loop can be up to ~0.1s behind Draw3D on clients.
 [time] call GLT_Trials_fnc_tickServer;
