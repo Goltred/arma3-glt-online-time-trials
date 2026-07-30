@@ -36,7 +36,7 @@ if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {
     call _clearAppliedSig;
     [] call GLT_Trials_fnc_hideAllCourseObjectsLocal;
 };
-if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {
+if (!(call GLT_Trials_fnc_cbaEnabled)) exitWith {
     call _clearAppliedSig;
     [] call GLT_Trials_fnc_hideAllCourseObjectsLocal;
 };

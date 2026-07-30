@@ -5,7 +5,7 @@
 
 if (!hasInterface) exitWith {};
 // CBA live value applies immediately from Addon Options; server flag can only force off.
-private _modEnabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+private _modEnabled = call GLT_Trials_fnc_cbaEnabled;
 if (_modEnabled isEqualType 0) then { _modEnabled = _modEnabled > 0; };
 if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) then {
     _modEnabled = false;

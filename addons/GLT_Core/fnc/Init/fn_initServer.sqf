@@ -30,7 +30,7 @@ GLT_Trials_serverReady = false;
 // True while the server tick scheduler spawn is alive (must be false when mod disabled).
 GLT_Trials_tickLoopActive = false;
 // Server-broadcast enable flag for clients (CBA mission setting sync can lag behind).
-GLT_Trials_modEnabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+GLT_Trials_modEnabled = call GLT_Trials_fnc_cbaEnabled;
 publicVariable "GLT_Trials_modEnabled";
 
 // Persistence config
@@ -64,10 +64,10 @@ if (count _masters > 0) then {
     [
         "SERVER ready trials=%1 enabled=%2 debugLog=%3",
         count (missionNamespace getVariable ["GLT_Trials_trials", []]),
-        missionNamespace getVariable ["GLT_Trials_enabled", true],
+        call GLT_Trials_fnc_cbaEnabled,
         missionNamespace getVariable ["GLT_Trials_debugLog", false]
     ] call GLT_Trials_fnc_debugLog;
-    [missionNamespace getVariable ["GLT_Trials_enabled", true]] call GLT_Trials_fnc_setEnabled;
+    [call GLT_Trials_fnc_cbaEnabled] call GLT_Trials_fnc_setEnabled;
 };
 
 // Load leaderboard if persistence enabled

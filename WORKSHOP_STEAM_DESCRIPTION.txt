@@ -5,7 +5,7 @@ Place timed trial courses in any mission (SP/MP): ordered segment waypoints (gat
 
 [b]Requirements[/b]
 [list]
-[*][url=https://steamcommunity.com/workshop/filedetails/?id=450814997]CBA_A3[/url] — default keybind to open the trial menu.
+[*][url=https://steamcommunity.com/workshop/filedetails/?id=450814997]CBA_A3[/url] — default keybind to open the trial menu; enable the mod under Addon Options → [b]Online Time Trials[/b] (off by default).
 [/list]
 
 [img]https://raw.githubusercontent.com/Goltred/arma3-glt-online-time-trials/refs/heads/main/steam/Hero.png[/img]

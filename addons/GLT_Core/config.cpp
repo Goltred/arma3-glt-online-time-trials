@@ -160,6 +160,7 @@ class CfgFunctions
             class vehicleMotionUiKind {};
             class formatElapsedWithMs {};
             class debugLog {};
+            class cbaEnabled {};
         };
 
         class UXDialogs

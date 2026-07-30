@@ -7,7 +7,7 @@ if (!hasInterface) exitWith {};
 if (!GLT_Trials_clientHudShown) exitWith {};
 private _modEnabled = missionNamespace getVariable [
     "GLT_Trials_modEnabled",
-    missionNamespace getVariable ["GLT_Trials_enabled", true]
+    call GLT_Trials_fnc_cbaEnabled
 ];
 if (!_modEnabled) exitWith {
     [] call GLT_Trials_fnc_clearClientRunHud;

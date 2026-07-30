@@ -8,7 +8,7 @@ params ["_runId"];
 if (!hasInterface) exitWith {};
 if (!(missionNamespace getVariable [
     "GLT_Trials_modEnabled",
-    missionNamespace getVariable ["GLT_Trials_enabled", true]
+    call GLT_Trials_fnc_cbaEnabled
 ])) exitWith {};
 if (isNil "_runId") exitWith {};
 

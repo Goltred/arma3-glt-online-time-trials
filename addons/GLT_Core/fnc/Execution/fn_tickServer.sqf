@@ -8,7 +8,7 @@ params ["_now"];
 if (!isServer) exitWith {};
 
 // Master disable: do not count or process ticks (scheduled loop should also be stopped).
-if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {
+if (!(call GLT_Trials_fnc_cbaEnabled)) exitWith {
     ["TICK tickServer called while CBA enabled=false — ignored"] call GLT_Trials_fnc_debugLog;
     true
 };

@@ -28,7 +28,7 @@ Online Time Trials lets mission makers place timed trials in any scenario (singl
 
 | Dependency | Notes |
 |------------|--------|
-| [CBA_A3](https://steamcommunity.com/workshop/filedetails/?id=450814997) | Default keybind to open the trial menu |
+| [CBA_A3](https://steamcommunity.com/workshop/filedetails/?id=450814997) | Default keybind to open the trial menu; Addon Options → **Online Time Trials** → **Enable** (off by default — turn on for the mission/server) |
 
 ![Mod overview](https://raw.githubusercontent.com/Goltred/arma3-glt-online-time-trials/refs/heads/main/steam/Hero.png)
 
