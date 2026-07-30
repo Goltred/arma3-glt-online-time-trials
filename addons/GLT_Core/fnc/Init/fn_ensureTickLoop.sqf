@@ -8,7 +8,7 @@
 if (!isServer) exitWith {};
 if (missionNamespace getVariable ["GLT_Trials_tickLoopActive", false]) exitWith {};
 if ((count (missionNamespace getVariable ["GLT_Trials_trials", []])) isEqualTo 0) exitWith {};
-if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {};
+if (!(call GLT_Trials_fnc_cbaEnabled)) exitWith {};
 if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {};
 
 GLT_Trials_tickLoopActive = true;
@@ -16,7 +16,7 @@ GLT_Trials_tickLoopActive = true;
 
 [] spawn {
     while {true} do {
-        private _enabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+        private _enabled = call GLT_Trials_fnc_cbaEnabled;
         private _modEnabled = missionNamespace getVariable ["GLT_Trials_modEnabled", true];
         if (!_enabled || {!_modEnabled}) then {
             // CBA can flip GLT_Trials_enabled before the change script reaches setEnabled.
@@ -43,7 +43,7 @@ GLT_Trials_tickLoopActive = true;
     GLT_Trials_tickLoopActive = false;
     [
         "TICK loop stopped enabled=%1 modEnabled=%2",
-        missionNamespace getVariable ["GLT_Trials_enabled", true],
+        call GLT_Trials_fnc_cbaEnabled,
         missionNamespace getVariable ["GLT_Trials_modEnabled", true]
     ] call GLT_Trials_fnc_debugLog;
 };

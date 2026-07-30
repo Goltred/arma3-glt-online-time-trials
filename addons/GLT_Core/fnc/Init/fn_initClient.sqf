@@ -42,7 +42,7 @@ GLT_Trials_draw3D_eh = -1;
 // handler (server broadcasts the flag true after registration).
 GLT_Trials_draw3DInstaller = {
     if (!hasInterface) exitWith {};
-    if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {};
+    if (!(call GLT_Trials_fnc_cbaEnabled)) exitWith {};
     if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitWith {};
     if (!isNil "GLT_Trials_draw3D_eh" && { GLT_Trials_draw3D_eh >= 0 }) exitWith {};
     GLT_Trials_draw3D_eh = addMissionEventHandler ["Draw3D", {
@@ -77,7 +77,7 @@ GLT_Trials_clientReady = true;
 // Prefer server-broadcast GLT_Trials_modEnabled over CBA local value (mission setting sync can lag).
 private _modEnabled = missionNamespace getVariable [
     "GLT_Trials_modEnabled",
-    missionNamespace getVariable ["GLT_Trials_enabled", true]
+    call GLT_Trials_fnc_cbaEnabled
 ];
 [_modEnabled] call GLT_Trials_fnc_setEnabledClient;
 
@@ -92,7 +92,7 @@ private _modEnabled = missionNamespace getVariable [
 "GLT_Trials_trialsAvailable" addPublicVariableEventHandler {
     private _en = missionNamespace getVariable [
         "GLT_Trials_modEnabled",
-        missionNamespace getVariable ["GLT_Trials_enabled", true]
+        call GLT_Trials_fnc_cbaEnabled
     ];
     [_en] call GLT_Trials_fnc_setEnabledClient;
 };

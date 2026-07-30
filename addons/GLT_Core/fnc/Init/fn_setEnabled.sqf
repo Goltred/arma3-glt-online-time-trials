@@ -47,7 +47,7 @@ if (!_enabled) then {
     };
 } else {
     // Refuse enable if CBA master flag is already off (stale/mis-parsed true).
-    if !(missionNamespace getVariable ["GLT_Trials_enabled", true]) exitWith {
+    if !(call GLT_Trials_fnc_cbaEnabled) exitWith {
         ["ENABLE ignored — GLT_Trials_enabled is false"] call GLT_Trials_fnc_debugLog;
         true
     };

@@ -3,7 +3,7 @@
 Use this checklist after meaningful changes (especially run lifecycle, HUD, enable/disable, terminals).  
 Mark the date and pass/fail so regressions are obvious over time.
 
-**How to run:** rebuild/load the mod → start a mission with at least one registered trial + terminal → work top to bottom. Prefer listen host first; re-check critical MP items on dedicated when you can.
+**How to run:** rebuild/load the mod → **check Enable** under Addon Options → Online Time Trials (off by default) → start a mission with at least one registered trial + terminal → work top to bottom. Prefer listen host first; re-check critical MP items on dedicated when you can.
 
 **Optional:** enable Addon Options → Online Time Trials → **Debug logging** if you need RPT breadcrumbs (`CANCEL` / `ABORT` / `DISABLE` / `CLIENT`).
 

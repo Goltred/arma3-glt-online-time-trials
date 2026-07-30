@@ -13,7 +13,7 @@ if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {
     _run set ["didFinish", false];
     true
 };
-if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {
+if (!(call GLT_Trials_fnc_cbaEnabled)) exitWith {
     _run set ["didFinish", false];
     true
 };

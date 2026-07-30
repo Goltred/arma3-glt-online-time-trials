@@ -8,7 +8,7 @@
 params ["_heli", "_trialId", "_player"];
 
 if (!isServer) exitWith {-1};
-if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {-1};
+if (!(call GLT_Trials_fnc_cbaEnabled)) exitWith {-1};
 if (!(missionNamespace getVariable ["GLT_Trials_trialsAvailable", false])) exitWith {-1};
 if (isNull _heli) exitWith {-1};
 if (isNull _player) exitWith {-1};

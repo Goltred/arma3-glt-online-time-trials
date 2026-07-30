@@ -6,7 +6,7 @@
 if (!hasInterface) exitWith {};
 
 // Master enable off: silent no-op. Accept bool or 0/1 from CBA.
-private _enabled = missionNamespace getVariable ["GLT_Trials_enabled", true];
+private _enabled = call GLT_Trials_fnc_cbaEnabled;
 if (_enabled isEqualType 0) then { _enabled = _enabled > 0; };
 if (!_enabled) exitWith {};
 if (!(missionNamespace getVariable ["GLT_Trials_modEnabled", true])) exitWith {};

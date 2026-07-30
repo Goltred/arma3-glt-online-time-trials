@@ -439,7 +439,7 @@ GLT_Trials_trials = [];
 publicVariable "GLT_Trials_trials";
 publicVariable "GLT_Trials_categoryMaskByTrialId";
 // Respect CBA master enable so a disabled mission does not briefly advertise availability.
-GLT_Trials_trialsAvailable = ((count GLT_Trials_trials) > 0) && { missionNamespace getVariable ["GLT_Trials_enabled", true] };
+GLT_Trials_trialsAvailable = ((count GLT_Trials_trials) > 0) && { call GLT_Trials_fnc_cbaEnabled };
 publicVariable "GLT_Trials_trialsAvailable";
 
 [] call GLT_Trials_fnc_syncCourseObjectVisibilityFull;

@@ -8,7 +8,7 @@
 
 params ["_mode", "_terminal", "_caller"];
 if (!hasInterface) exitWith {};
-if (!(missionNamespace getVariable ["GLT_Trials_enabled", true])) exitWith {};
+if (!(call GLT_Trials_fnc_cbaEnabled)) exitWith {};
 if (isNull _terminal) exitWith {};
 if (isNil "_caller") exitWith {};
 if (_caller isNotEqualTo player) exitWith {};
@@ -70,7 +70,7 @@ if (isServer) then {
 
     while {
         alive player
-        && { missionNamespace getVariable ["GLT_Trials_enabled", true] }
+        && { call GLT_Trials_fnc_cbaEnabled }
         && { !isNull _termLocal }
         && { (player distance _termLocal) <= 4 }
         && { GLT_Trials_terminalViewToken isEqualTo _tokenLocal }

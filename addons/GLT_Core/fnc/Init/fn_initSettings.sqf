@@ -12,7 +12,7 @@
     "CHECKBOX",
     ["Enable Online Time Trials", "When disabled, active runs are cancelled (same as abort), course waypoints hide via the normal visibility path, and the trial tick loop stops."],
     "Online Time Trials",
-    true,
+    false,
     1,
     {
         // CBA: _this is the new value only (bool for CHECKBOX).
